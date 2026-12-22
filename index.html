@@ -100,14 +100,14 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
   </section>
   <section class="panel module-panel" id="userModule">
     <div class="sectionhead" style="margin-top:0"><h2>Manajemen Pengguna</h2><button class="btn secondary" id="closeUserModule" type="button">Tutup</button></div>
-    <div class="module-toolbar"><div class="muted" id="userInfo">Masukkan kunci admin untuk membaca data.</div><button class="btn secondary" id="refreshUsers" type="button">↻ Muat ulang</button></div>
+    <div class="module-toolbar"><div class="muted" id="userInfo">Masukkan kunci admin satu kali untuk membuka seluruh tab.</div><button class="btn secondary" id="refreshUsers" type="button">↻ Muat ulang</button></div>
     <div class="school-tools">
       <div class="admin-key-wrap">
         <input id="userAdminKey" type="password" autocomplete="off" placeholder="Kunci admin" aria-label="Kunci admin pengguna">
         <button class="key-visibility" id="toggleAdminKey" type="button" aria-label="Tampilkan kunci admin" title="Tampilkan kunci admin">👁</button>
       </div>
     </div>
-    <div class="muted" id="userActionInfo" style="margin:0 0 12px">Kunci admin digunakan untuk mengelola akun, data guru, dan tim observasi.</div>
+    <div class="muted" id="userActionInfo" style="margin:0 0 12px">Kunci admin cukup dimasukkan satu kali. Setelah berhasil diverifikasi, semua tab dapat diakses selama halaman ini terbuka.</div>
     <div class="user-tabs" role="tablist" aria-label="Manajemen pengguna">
       <button class="user-tab active" type="button" data-user-tab="accounts">Akun Pengguna</button>
       <button class="user-tab" type="button" data-user-tab="teachers">Data Guru</button>
@@ -254,7 +254,16 @@ document.getElementById("schoolTableBody").addEventListener("click",handleSchool
 
 
 let userRows = [];
-function getUserAdminKey(){return document.getElementById("userAdminKey").value.trim();}
+let SIMK_ADMIN_SESSION_KEY = "";
+let SIMK_ADMIN_KEY_VERIFIED = false;
+function getUserAdminKey(){
+  const typed=document.getElementById("userAdminKey").value.trim();
+  return typed || SIMK_ADMIN_SESSION_KEY;
+}
+function setAdminKeyVerified(key){
+  SIMK_ADMIN_SESSION_KEY=String(key||"").trim();
+  SIMK_ADMIN_KEY_VERIFIED=!!SIMK_ADMIN_SESSION_KEY;
+}
 function openUserModule(){
   if(document.getElementById("roleSelect").value!=="ADMIN_NASIONAL")return;
   document.getElementById("userModule").classList.add("open");
@@ -304,6 +313,7 @@ async function loadUserList(){
       window.setTimeout(()=>finish(false,new Error("Tidak ada respons dari Apps Script setelah 15 detik.")),15000);
     });
     userRows=rows;
+    setAdminKeyVerified(key);
     renderUserRows();
     info.textContent=userRows.length+" pengguna ditemukan di Google Sheets.";
     return userRows;
@@ -456,13 +466,23 @@ function activateUserTab(tab){
   const panel=document.getElementById(tab==="accounts"?"userTabAccounts":tab==="teachers"?"userTabTeachers":"userTabObservers");
   if(panel)panel.classList.add("active");
 }
-document.querySelectorAll(".user-tab").forEach(b=>b.addEventListener("click",()=>activateUserTab(b.dataset.userTab)));
+document.querySelectorAll(".user-tab").forEach(b=>b.addEventListener("click",()=>{
+  const tab=b.dataset.userTab;
+  activateUserTab(tab);
+  if(!getUserAdminKey()){
+    document.getElementById("userActionInfo").textContent="Masukkan kunci admin satu kali, lalu klik Muat ulang. Setelah itu semua tab dapat dibuka tanpa memasukkan ulang.";
+    return;
+  }
+  if(tab==="accounts")loadUserList();
+  else if(tab==="teachers")loadGuruList();
+  else loadObserverList();
+}));
 function jsonpAdmin(action){
   const key=getUserAdminKey();
-  if(!key)return Promise.reject(new Error("Masukkan kunci admin terlebih dahulu."));
+  if(!key)return Promise.reject(new Error("Masukkan kunci admin satu kali pada kolom Kunci Admin, lalu klik Muat ulang."));
   return new Promise((resolve,reject)=>{
     const cb="simk_"+action+"_"+Date.now();
-    window[cb]=r=>{delete window[cb];const s=document.getElementById(cb);if(s)s.remove();if(r&&r.ok)resolve(Array.isArray(r.data)?r.data:[]);else reject(new Error(r&&r.message||"Gagal membaca data."));};
+    window[cb]=r=>{delete window[cb];const s=document.getElementById(cb);if(s)s.remove();if(r&&r.ok){setAdminKeyVerified(key);resolve(Array.isArray(r.data)?r.data:[]);}else reject(new Error(r&&r.message||"Gagal membaca data."));};
     const s=document.createElement("script");s.id=cb;
     s.src=SIMK_API_URL+"?action="+encodeURIComponent(action)+"&adminKey="+encodeURIComponent(key)+"&callback="+cb+"&_="+Date.now();
     s.onerror=()=>{delete window[cb];s.remove();reject(new Error("Koneksi ke Apps Script gagal."));};
