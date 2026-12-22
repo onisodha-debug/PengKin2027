@@ -42,8 +42,6 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
   <div class="stats" id="stats"></div>
   <div class="sectionhead"><h2 id="quickTitle">Menu utama</h2></div>
   <div class="grid" id="actions"></div>
-  <div class="sectionhead"><h2 id="tableTitle">Ringkasan data</h2></div>
-  <section class="panel"><table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></section>
   <section class="panel module-panel" id="schoolModule">
     <div class="sectionhead" style="margin-top:0"><h2>Data Sekolah</h2><button class="btn secondary" id="closeSchoolModule" type="button">Tutup</button></div>
     <div class="module-toolbar"><div class="muted" id="schoolInfo">Memuat data sekolah...</div><button class="btn" id="refreshSchools" type="button">Muat ulang</button></div>
@@ -53,7 +51,7 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
 <footer>SIMKinerja Guru · Prototipe antarmuka</footer>
 <script>
 const profiles={
-ADMIN_NASIONAL:{name:"Admin Pengujian",title:"Dashboard Admin Nasional",desc:"Pengelolaan data induk, instrumen, dan pemantauan sistem.",stats:[["Sekolah","1","Terdaftar"],["Pengguna","5","Akun dummy"],["Instrumen","0","Belum dipublikasikan"],["Siklus","0","Tahun berjalan"]],actions:[["🏫","Data Sekolah","Kelola identitas dan data sekolah."],["👥","Pengguna","Kelola akun dan penetapan peran."],["📋","Instrumen Nasional","Kelola versi instrumen dan indikator."],["📊","Monitoring Sistem","Pantau penggunaan dan status proses."]],heads:["Data","Keterangan","Status"],rows:[["UPT SMP Negeri Contoh","S001","Aktif"],["Instrumen nasional","Belum diisi","Menunggu"]]},
+ADMIN_NASIONAL:{name:"Admin Pengujian",title:"Dashboard Admin Nasional",desc:"Pengelolaan data sekolah, pengguna, instrumen, dan pemantauan sistem.",stats:[["Sekolah","1","Terdaftar"],["Pengguna","5","Akun dummy"],["Instrumen","0","Belum dipublikasikan"],["Siklus","0","Tahun berjalan"]],actions:[["🏫","Data Sekolah","Kelola identitas dan data sekolah."],["👥","Pengguna","Kelola akun dan penetapan peran."],["📋","Instrumen Nasional","Kelola versi instrumen dan indikator."],["📊","Monitoring Sistem","Pantau penggunaan dan status proses."]],heads:["Data","Keterangan","Status"],rows:[["UPT SMP Negeri Contoh","S001","Aktif"],["Instrumen nasional","Belum diisi","Menunggu"]]},
 PENGAWAS:{name:"Pengawas Dummy",title:"Dashboard Pengawas",desc:"Pemantauan sekolah binaan dan laporan kinerja guru.",stats:[["Sekolah Binaan","1","Terdaftar"],["Guru","2","Dalam daftar"],["Laporan","0","Belum terbit"],["Perlu Ditinjau","0","Menunggu"]],actions:[["🏫","Sekolah Binaan","Lihat sekolah yang menjadi wilayah binaan."],["📈","Progres Penilaian","Pantau kemajuan siklus setiap sekolah."],["📄","Laporan Guru","Baca laporan kinerja guru."],["✍️","Mengetahui Laporan","Akses bagian pengesahan mengetahui."]],heads:["Sekolah","Guru","Progres"],rows:[["UPT SMP Negeri Contoh","2","Belum dimulai"]]},
 KS:{name:"Kepala Sekolah Dummy",title:"Dashboard Kepala Sekolah",desc:"Pengelolaan tim observasi, pelaksanaan, dan validasi penilaian.",stats:[["Guru","2","Terdaftar"],["Tim Observasi","1","Anggota"],["Siklus Berjalan","0","Tahun ini"],["Laporan Final","0","Selesai"]],actions:[["👩‍🏫","Data Guru","Lihat dan kelola data guru sekolah."],["👁️","Tim Observasi","Tetapkan anggota tim observasi."],["🗓️","Jadwal Observasi","Atur jadwal observasi guru."],["📑","Validasi dan Laporan","Tinjau hasil dan finalisasi laporan."]],heads:["Guru","Mata Pelajaran","Status"],rows:[["Guru Dummy 1","Bahasa Indonesia","Belum dimulai"],["Guru Dummy 2","Bahasa Inggris","Belum dimulai"]]},
 GURU:{name:"Guru Dummy 1",title:"Dashboard Guru",desc:"Pengisian tahapan kinerja dan pemantauan proses penilaian.",stats:[["Pra-observasi","Belum","Diisi guru"],["Observasi","Belum","Menunggu jadwal"],["Pasca-observasi","Belum","Menunggu"],["Laporan","Belum","Belum tersedia"]],actions:[["📝","Pra-observasi","Isi fokus praktik, kesepakatan, dan jadwal."],["📎","Unggah RPP/Modul Ajar","Unggah dokumen pembelajaran."],["💬","Refleksi dan Tindak Lanjut","Isi refleksi dan rencana perbaikan."],["📄","Laporan Kinerja","Lihat dan cetak laporan akhir."]],heads:["Tahapan","Keterangan","Status"],rows:[["Pra-observasi","Formulir belum diisi","Belum"],["Observasi","Belum ada jadwal","Belum"],["Pasca-observasi","Menunggu observasi","Belum"]]},
@@ -67,7 +65,7 @@ const tagHtml = `<span class="tag">${tag}</span>`;
 return active
 ? `<button type="button" class="${cls}" data-action="open-schools"><span class="ico">${a[0]}</span><span><h3>${a[1]}</h3><p>${a[2]}</p>${tagHtml}</span></button>`
 : `<div class="${cls}"><div class="ico">${a[0]}</div><div><h3>${a[1]}</h3><p>${a[2]}</p>${tagHtml}</div></div>`;
-}).join("");document.getElementById("tableHead").innerHTML="<tr>"+p.heads.map(h=>`<th>${h}</th>`).join("")+"</tr>";document.getElementById("tableBody").innerHTML=p.rows.map(r=>"<tr>"+r.map((c,i)=>`<td>${i===r.length-1?`<span class="status">${c}</span>`:c}</td>`).join("")+"</tr>").join("")}
+}).join("");}
 // Modul Data Sekolah: kartu dibuat sebagai tombol yang jelas dan dapat diakses.
 function openSchoolModule() {
   if (document.getElementById("roleSelect").value !== "ADMIN_NASIONAL") return;
