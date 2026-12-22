@@ -24,7 +24,7 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
 @media(max-width:850px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){header{padding:15px;align-items:flex-start}.userbox{font-size:11px}.wrap{padding:0 14px}.welcome{align-items:flex-start;flex-direction:column}h1{font-size:22px}.stats,.grid{grid-template-columns:1fr}.rolebox{width:100%;justify-content:space-between}.panel{overflow:auto}}
 
-.school-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.instrument-note{padding:12px 14px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;color:#1e40af;font-size:12px;margin:12px 0}.school-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
 .school-tools input{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff;color:var(--ink);min-width:190px}
 .school-tools .search{flex:1;min-width:220px}
 .school-actions{display:flex;gap:6px;flex-wrap:wrap}
@@ -76,6 +76,13 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
     <div class="muted" id="schoolActionInfo" style="margin:0 0 12px">Pencarian langsung menyaring daftar. Untuk menambah, mengubah, atau mengganti status, masukkan kunci admin.</div>
     <table><thead><tr><th>ID Sekolah</th><th>Nama Sekolah</th><th>NPSN</th><th>Jenjang</th><th>Kecamatan</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="schoolTableBody"><tr><td colspan="7" class="empty">Menunggu data dari Google Sheets...</td></tr></tbody></table>
   </section>
+  <section class="panel module-panel" id="instrumentModule">
+    <div class="sectionhead" style="margin-top:0"><h2>Instrumen Nasional</h2><button class="btn secondary" id="closeInstrumentModule" type="button">Tutup</button></div>
+    <div class="module-toolbar"><div class="muted" id="instrumentInfo">Memuat data instrumen...</div><button class="btn secondary" id="refreshInstruments" type="button">↻ Muat ulang</button></div>
+    <div class="instrument-note">Modul ini menampilkan daftar instrumen yang tersimpan di database. Isi indikator harus mengacu pada dokumen resmi yang telah diverifikasi; aplikasi tidak membuat atau mengarang butir penilaian.</div>
+    <div class="school-tools"><input class="search" id="instrumentSearch" type="search" placeholder="Cari kode, nama, versi, atau dasar rujukan..." aria-label="Cari instrumen"></div>
+    <table><thead><tr><th>Kode</th><th>Nama Instrumen</th><th>Versi</th><th>Dasar Rujukan</th><th>Indikator</th><th>Status</th></tr></thead><tbody id="instrumentTableBody"><tr><td colspan="6" class="empty">Menunggu data dari Google Sheets...</td></tr></tbody></table>
+  </section>
   <div class="modal-backdrop" id="schoolModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="schoolModalTitle">
     <div class="school-modal">
       <h2 id="schoolModalTitle">Tambah Sekolah</h2>
@@ -106,12 +113,16 @@ GURU:{name:"Guru Dummy 1",title:"Dashboard Guru",desc:"Pengisian tahapan kinerja
 TIM_OBSERVASI:{name:"Observer Dummy",title:"Dashboard Tim Observasi",desc:"Pelaksanaan observasi dan pencatatan bukti praktik pembelajaran.",stats:[["Penugasan","0","Observasi"],["Terjadwal","0","Menunggu"],["Selesai","0","Tahun ini"],["Perlu Dilengkapi","0","Catatan"]],actions:[["📋","Daftar Penugasan","Lihat guru yang ditugaskan."],["🗓️","Jadwal Observasi","Lihat jadwal kegiatan observasi."],["📷","Catatan dan Bukti","Isi hasil observasi serta unggah bukti."],["📤","Kirim Hasil","Sampaikan hasil kepada KS."]],heads:["Penugasan","Jadwal","Status"],rows:[["Belum ada penugasan","—","—"]]}
 };
 function render(role){const p=profiles[role];document.getElementById("greeting").textContent=p.title;document.getElementById("description").textContent=p.desc;document.getElementById("userName").textContent=p.name;document.getElementById("userRole").textContent=role.replaceAll("_"," ");document.getElementById("avatar").textContent=p.name[0];document.getElementById("stats").innerHTML=p.stats.map(s=>`<div class="stat"><small>${s[0]}</small><strong>${s[1]}</strong><span>${s[2]}</span></div>`).join("");document.getElementById("actions").innerHTML=p.actions.map((a,i)=>{
-const active = role === "ADMIN_NASIONAL" && i === 0;
-const tag = active ? "Buka Data Sekolah →" : "Menu prototipe";
+const activeSchool = role === "ADMIN_NASIONAL" && i === 0;
+const activeInstrument = role === "ADMIN_NASIONAL" && i === 2;
+const active = activeSchool || activeInstrument;
+const tag = activeSchool ? "Buka Data Sekolah →" : activeInstrument ? "Buka Instrumen Nasional →" : "Menu prototipe";
 const cls = active ? "action is-button" : "action";
 const tagHtml = `<span class="tag">${tag}</span>`;
-return active
+return activeSchool
 ? `<button type="button" class="${cls}" data-action="open-schools"><span class="ico">${a[0]}</span><span><h3>${a[1]}</h3><p>${a[2]}</p>${tagHtml}</span></button>`
+: activeInstrument
+? `<button type="button" class="${cls}" data-action="open-instruments"><span class="ico">${a[0]}</span><span><h3>${a[1]}</h3><p>${a[2]}</p>${tagHtml}</span></button>`
 : `<div class="${cls}"><div class="ico">${a[0]}</div><div><h3>${a[1]}</h3><p>${a[2]}</p>${tagHtml}</div></div>`;
 }).join("");}
 // Modul Data Sekolah: kartu dibuat sebagai tombol yang jelas dan dapat diakses.
@@ -125,6 +136,19 @@ document.getElementById("actions").addEventListener("click", function(event) {
   const trigger = event.target.closest('[data-action="open-schools"]');
   if (trigger) openSchoolModule();
 });
+function openInstrumentModule() {
+  if (document.getElementById("roleSelect").value !== "ADMIN_NASIONAL") return;
+  document.getElementById("instrumentModule").classList.add("open");
+  document.getElementById("instrumentModule").scrollIntoView({behavior:"smooth",block:"start"});
+  loadInstrumentList();
+}
+document.getElementById("actions").addEventListener("click", function(event) {
+  const trigger = event.target.closest('[data-action="open-instruments"]');
+  if (trigger) openInstrumentModule();
+});
+document.getElementById("closeInstrumentModule").addEventListener("click",()=>document.getElementById("instrumentModule").classList.remove("open"));
+document.getElementById("refreshInstruments").addEventListener("click",loadInstrumentList);
+document.getElementById("instrumentSearch").addEventListener("input",renderInstrumentRows);
 
 document.getElementById("closeSchoolModule").addEventListener("click",()=>document.getElementById("schoolModule").classList.remove("open"));
 document.getElementById("refreshSchools").addEventListener("click",loadSchoolList);
@@ -135,7 +159,7 @@ document.getElementById("schoolModalBackdrop").addEventListener("click",e=>{if(e
 document.getElementById("schoolForm").addEventListener("submit",saveSchoolForm);
 document.getElementById("schoolTableBody").addEventListener("click",handleSchoolTableAction);
 
-document.getElementById("roleSelect").addEventListener("change",e=>render(e.target.value));
+document.getElementById("roleSelect").addEventListener("change",e=>{render(e.target.value);document.getElementById("schoolModule").classList.remove("open");document.getElementById("instrumentModule").classList.remove("open");});
 render("ADMIN_NASIONAL");
 
 // Koneksi baca data ringkasan dari Google Sheets melalui Apps Script.
@@ -339,6 +363,47 @@ function escapeCell(value) {
   return String(value ?? "—").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "'":"&#39;"}[ch]));
 }
 function escapeAttr(value){return escapeCell(value).replace(/`/g,"&#96;");}
+
+let instrumentRows = [];
+function loadInstrumentList() {
+  const info = document.getElementById("instrumentInfo");
+  const body = document.getElementById("instrumentTableBody");
+  info.textContent = "Menghubungi database...";
+  body.innerHTML = '<tr><td colspan="6" class="empty">Mengambil data instrumen...</td></tr>';
+  const callbackName = "simkInstrumentListCallback";
+  delete window[callbackName];
+  const previous = document.getElementById("simkInstrumentApiScript"); if (previous) previous.remove();
+  let settled = false;
+  const script = document.createElement("script");
+  script.id = "simkInstrumentApiScript";
+  const finish = (message) => { if (settled) return; settled = true; info.textContent = message; delete window[callbackName]; script.remove(); };
+  window[callbackName] = function(response) {
+    if (!response || !response.ok) {
+      body.innerHTML = '<tr><td colspan="6" class="empty">Gagal membaca data instrumen dari Apps Script.</td></tr>';
+      finish("Gagal memuat data instrumen."); return;
+    }
+    instrumentRows = Array.isArray(response.data) ? response.data : [];
+    renderInstrumentRows();
+    finish(instrumentRows.length + " instrumen ditemukan di Google Sheets.");
+  };
+  script.src = SIMK_API_URL + "?action=instrumentList&callback=" + callbackName + "&_=" + Date.now();
+  script.onerror = function() { body.innerHTML = '<tr><td colspan="6" class="empty">Koneksi instrumen gagal.</td></tr>'; finish("Koneksi ke daftar instrumen gagal."); };
+  document.body.appendChild(script);
+  window.setTimeout(()=>{ if (!settled) { body.innerHTML='<tr><td colspan="6" class="empty">Tidak ada respons dari Apps Script.</td></tr>'; finish("Tidak ada respons dari Apps Script."); } },15000);
+}
+function renderInstrumentRows() {
+  const query = document.getElementById("instrumentSearch").value.trim().toLowerCase();
+  const filtered = instrumentRows.filter(row => [row.kodeInstrumen,row.namaInstrumen,row.versi,row.dasarRujukan].some(value => String(value || "").toLowerCase().includes(query)));
+  const body = document.getElementById("instrumentTableBody");
+  if (!filtered.length) {
+    body.innerHTML = `<tr><td colspan="6" class="empty">${instrumentRows.length ? "Tidak ada instrumen yang cocok." : "Belum ada instrumen pada database. Tambahkan instrumen resmi setelah dokumennya diverifikasi."}</td></tr>`;
+    return;
+  }
+  body.innerHTML = filtered.map(row => {
+    const status = row.statusPublikasi || "Draft";
+    return `<tr><td>${escapeCell(row.kodeInstrumen || "—")}</td><td><strong>${escapeCell(row.namaInstrumen || "Tanpa nama")}</strong></td><td>${escapeCell(row.versi || "—")}</td><td>${escapeCell(row.dasarRujukan || "—")}</td><td>${Number(row.jumlahIndikator || 0)}</td><td><span class="school-status ${String(status).toLowerCase()==="dipublikasikan"?"active":"inactive"}">${escapeCell(status)}</span></td></tr>`;
+  }).join("");
+}
 
 function loadDashboardSummary() {
   const callbackName = "simkDashboardCallback";
