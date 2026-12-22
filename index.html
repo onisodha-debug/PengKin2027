@@ -19,6 +19,7 @@ select{border:1px solid var(--line);border-radius:7px;padding:7px;background:whi
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.action{display:flex;gap:13px;align-items:flex-start;min-height:112px}.ico{width:38px;height:38px;border-radius:10px;background:#eaf1ff;color:#1d4ed8;display:grid;place-items:center;font-size:18px;flex:none}.action h3{font-size:14px;margin:1px 0 5px}.action p{font-size:12px;line-height:1.5}.tag{display:inline-block;margin-top:9px;font-size:11px;color:#1d4ed8;background:#eff6ff;padding:4px 7px;border-radius:6px}
 table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600;font-size:12px}
 .status{font-size:11px;background:#eff6ff;color:#1d4ed8;border-radius:20px;padding:4px 8px}
+.module-toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}.btn{border:0;border-radius:8px;padding:9px 13px;background:var(--blue);color:white;font-weight:650;cursor:pointer}.btn.secondary{background:#eaf1ff;color:#1d4ed8}.module-panel{margin-top:22px;display:none}.module-panel.open{display:block}.muted{color:var(--muted);font-size:12px}.empty{padding:20px;text-align:center;color:var(--muted)}
 footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
 .notice{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:12px 14px;border-radius:10px;font-size:12px;margin-bottom:16px}
 @media(max-width:850px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:repeat(2,1fr)}}
@@ -44,6 +45,11 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
   <div class="grid" id="actions"></div>
   <div class="sectionhead"><h2 id="tableTitle">Ringkasan data</h2></div>
   <section class="panel"><table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></section>
+  <section class="panel module-panel" id="schoolModule">
+    <div class="sectionhead" style="margin-top:0"><h2>Data Sekolah</h2><button class="btn secondary" id="closeSchoolModule" type="button">Tutup</button></div>
+    <div class="module-toolbar"><div class="muted" id="schoolInfo">Memuat data sekolah...</div><button class="btn" id="refreshSchools" type="button">Muat ulang</button></div>
+    <table><thead><tr><th>ID Sekolah</th><th>Nama Sekolah</th><th>NPSN</th><th>Kecamatan</th><th>Status</th></tr></thead><tbody id="schoolTableBody"><tr><td colspan="5" class="empty">Menunggu data dari Google Sheets...</td></tr></tbody></table>
+  </section>
 </main>
 <footer>SIMKinerja Guru · Prototipe antarmuka</footer>
 <script>
@@ -55,6 +61,28 @@ GURU:{name:"Guru Dummy 1",title:"Dashboard Guru",desc:"Pengisian tahapan kinerja
 TIM_OBSERVASI:{name:"Observer Dummy",title:"Dashboard Tim Observasi",desc:"Pelaksanaan observasi dan pencatatan bukti praktik pembelajaran.",stats:[["Penugasan","0","Observasi"],["Terjadwal","0","Menunggu"],["Selesai","0","Tahun ini"],["Perlu Dilengkapi","0","Catatan"]],actions:[["📋","Daftar Penugasan","Lihat guru yang ditugaskan."],["🗓️","Jadwal Observasi","Lihat jadwal kegiatan observasi."],["📷","Catatan dan Bukti","Isi hasil observasi serta unggah bukti."],["📤","Kirim Hasil","Sampaikan hasil kepada KS."]],heads:["Penugasan","Jadwal","Status"],rows:[["Belum ada penugasan","—","—"]]}
 };
 function render(role){const p=profiles[role];document.getElementById("greeting").textContent=p.title;document.getElementById("description").textContent=p.desc;document.getElementById("userName").textContent=p.name;document.getElementById("userRole").textContent=role.replaceAll("_"," ");document.getElementById("avatar").textContent=p.name[0];document.getElementById("stats").innerHTML=p.stats.map(s=>`<div class="stat"><small>${s[0]}</small><strong>${s[1]}</strong><span>${s[2]}</span></div>`).join("");document.getElementById("actions").innerHTML=p.actions.map(a=>`<div class="action"><div class="ico">${a[0]}</div><div><h3>${a[1]}</h3><p>${a[2]}</p><span class="tag">Menu prototipe</span></div></div>`).join("");document.getElementById("tableHead").innerHTML="<tr>"+p.heads.map(h=>`<th>${h}</th>`).join("")+"</tr>";document.getElementById("tableBody").innerHTML=p.rows.map(r=>"<tr>"+r.map((c,i)=>`<td>${i===r.length-1?`<span class="status">${c}</span>`:c}</td>`).join("")+"</tr>").join("")}
+// Modul Data Sekolah: dibuka dari kartu Data Sekolah pada dashboard Admin.
+function openSchoolModule() {
+  if (document.getElementById("roleSelect").value !== "ADMIN_NASIONAL") return;
+  document.getElementById("schoolModule").classList.add("open");
+  document.getElementById("schoolModule").scrollIntoView({behavior:"smooth",block:"start"});
+  loadSchoolList();
+}
+function bindAdminActions() {
+  const cards = document.querySelectorAll("#actions .action");
+  if (document.getElementById("roleSelect").value === "ADMIN_NASIONAL" && cards.length) {
+    cards[0].style.cursor = "pointer";
+    cards[0].setAttribute("role","button");
+    cards[0].setAttribute("tabindex","0");
+    cards[0].addEventListener("click", openSchoolModule, {once:true});
+    cards[0].addEventListener("keydown", e => { if(e.key === "Enter" || e.key === " "){e.preventDefault();openSchoolModule();} });
+  }
+}
+const originalRender = render;
+render = function(role) { originalRender(role); bindAdminActions(); };
+document.getElementById("closeSchoolModule").addEventListener("click",()=>document.getElementById("schoolModule").classList.remove("open"));
+document.getElementById("refreshSchools").addEventListener("click",loadSchoolList);
+
 document.getElementById("roleSelect").addEventListener("change",e=>render(e.target.value));
 render("ADMIN_NASIONAL");
 
@@ -80,6 +108,39 @@ function setConnectionStatus(message, state) {
     status.style.borderColor = "#2563eb";
     status.style.color = "#173b70";
   }
+}
+
+function loadSchoolList() {
+  const body = document.getElementById("schoolTableBody");
+  const info = document.getElementById("schoolInfo");
+  body.innerHTML = '<tr><td colspan="5" class="empty">Mengambil data dari Google Sheets...</td></tr>';
+  info.textContent = "Menghubungi database...";
+  const callbackName = "simkSchoolListCallback";
+  delete window[callbackName];
+  const old = document.getElementById("simkSchoolApiScript"); if(old) old.remove();
+  window[callbackName] = function(response) {
+    try {
+      if (!response || !response.ok) throw new Error(response && response.message ? response.message : "Respons tidak valid.");
+      const rows = Array.isArray(response.data) ? response.data : [];
+      if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="5" class="empty">Belum ada data sekolah.</td></tr>';
+      } else {
+        body.innerHTML = rows.map(r => `<tr><td>${escapeCell(r.sekolahId)}</td><td>${escapeCell(r.namaSekolah)}</td><td>${escapeCell(r.npsn)}</td><td>${escapeCell(r.kecamatan)}</td><td><span class="status">${escapeCell(r.status || "Aktif")}</span></td></tr>`).join("");
+      }
+      info.textContent = `${rows.length} sekolah ditemukan di Google Sheets.`;
+    } catch(err) {
+      info.textContent = "Gagal membaca data sekolah: " + err.message;
+      body.innerHTML = '<tr><td colspan="5" class="empty">Periksa fungsi API schoolList di Apps Script.</td></tr>';
+    } finally { delete window[callbackName]; const el=document.getElementById("simkSchoolApiScript"); if(el)el.remove(); }
+  };
+  const script=document.createElement("script"); script.id="simkSchoolApiScript";
+  script.src=SIMK_API_URL+"?action=schoolList&callback="+callbackName+"&_="+Date.now();
+  script.onerror=function(){info.textContent="Koneksi ke daftar sekolah gagal.";body.innerHTML='<tr><td colspan="5" class="empty">Gagal menghubungi Apps Script.</td></tr>';delete window[callbackName];script.remove();};
+  document.body.appendChild(script);
+  window.setTimeout(()=>{if(typeof window[callbackName]==="function"){info.textContent="Tidak ada respons dari Apps Script.";delete window[callbackName];const el=document.getElementById("simkSchoolApiScript");if(el)el.remove();}},15000);
+}
+function escapeCell(value) {
+  return String(value ?? "—").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "'":"&#39;"}[ch]));
 }
 
 function loadDashboardSummary() {
