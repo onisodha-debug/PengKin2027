@@ -32,7 +32,7 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
 </header>
 <main class="wrap">
   <div class="notice">Mode prototipe tampilan. Pemilihan peran di halaman ini hanya untuk menguji dashboard; belum menjadi mekanisme login atau pembatasan akses produksi.</div>
-  <div id="connectionStatus" class="notice" style="background:#eff6ff;border-color:#bfdbfe;color:#1e40af">Menghubungkan ke database Google Sheets...</div>
+  <div id="connectionStatus" role="status" aria-live="polite" style="display:block!important;visibility:visible!important;opacity:1!important;background:#eaf2ff;border:2px solid #2563eb;color:#173b70;padding:14px 16px;border-radius:10px;font-size:14px;font-weight:650;margin:0 0 18px">● STATUS DATABASE: SEDANG MENGHUBUNGKAN KE GOOGLE SHEETS...</div>
   <div class="welcome">
     <div><h1 id="greeting">Dashboard Admin Nasional</h1><p id="description">Pengelolaan data dan instrumen SIMKinerja Guru.</p></div>
     <div class="rolebox"><label for="roleSelect">Pratinjau dashboard</label><select id="roleSelect">
@@ -61,16 +61,40 @@ render("ADMIN_NASIONAL");
 // Koneksi baca data ringkasan dari Google Sheets melalui Apps Script.
 const SIMK_API_URL = "https://script.google.com/macros/s/AKfycbxz-I5uc2fY5sNsGBcq8kw7df2bYwbvZm6O01PGdNd_Fx4FgUXFW7I2dZc1kGYTmvXQoA/exec";
 
-function loadDashboardSummary() {
+function setConnectionStatus(message, state) {
   const status = document.getElementById("connectionStatus");
+  status.textContent = message;
+  status.style.display = "block";
+  status.style.visibility = "visible";
+  status.style.opacity = "1";
+  if (state === "success") {
+    status.style.background = "#ecfdf5";
+    status.style.borderColor = "#059669";
+    status.style.color = "#065f46";
+  } else if (state === "error") {
+    status.style.background = "#fff7ed";
+    status.style.borderColor = "#ea580c";
+    status.style.color = "#9a3412";
+  } else {
+    status.style.background = "#eaf2ff";
+    status.style.borderColor = "#2563eb";
+    status.style.color = "#173b70";
+  }
+}
+
+function loadDashboardSummary() {
   const callbackName = "simkDashboardCallback";
+  setConnectionStatus("● STATUS DATABASE: SEDANG MENGHUBUNGKAN KE GOOGLE SHEETS...", "loading");
+
+  // Bersihkan callback/script lama bila halaman dimuat ulang sebagian.
+  const previous = document.getElementById("simkApiScript");
+  if (previous) previous.remove();
 
   window[callbackName] = function(response) {
     try {
       if (!response || !response.ok) {
         throw new Error(response && response.message ? response.message : "Respons server tidak valid.");
       }
-
       const data = response.data || {};
       profiles.ADMIN_NASIONAL.stats = [
         ["Sekolah", String(data.sekolah ?? 0), "Terdaftar · Google Sheets"],
@@ -78,17 +102,12 @@ function loadDashboardSummary() {
         ["Instrumen", String(data.instrumen ?? 0), "Data · Google Sheets"],
         ["Siklus", String(data.siklus ?? 0), "Tahun berjalan · Google Sheets"]
       ];
-
       if (document.getElementById("roleSelect").value === "ADMIN_NASIONAL") {
         render("ADMIN_NASIONAL");
       }
-
-      status.textContent = "Terhubung ke Google Sheets. Ringkasan dashboard Admin Nasional berhasil diperbarui.";
-      status.style.background = "#ecfdf5";
-      status.style.borderColor = "#a7f3d0";
-      status.style.color = "#065f46";
+      setConnectionStatus("✓ STATUS DATABASE: TERHUBUNG KE GOOGLE SHEETS. Angka ringkasan Admin Nasional sudah diperbarui dari database.", "success");
     } catch (error) {
-      status.textContent = "Koneksi merespons, tetapi data belum dapat dibaca: " + error.message;
+      setConnectionStatus("! STATUS DATABASE: RESPONS DITERIMA, TETAPI DATA GAGAL DIPROSES — " + error.message, "error");
     } finally {
       delete window[callbackName];
       const oldScript = document.getElementById("simkApiScript");
@@ -98,18 +117,24 @@ function loadDashboardSummary() {
 
   const script = document.createElement("script");
   script.id = "simkApiScript";
-  script.src = SIMK_API_URL + "?action=dashboardSummary&callback=" + callbackName;
+  script.src = SIMK_API_URL + "?action=dashboardSummary&callback=" + callbackName + "&_=" + Date.now();
   script.onerror = function() {
-    status.textContent = "Belum berhasil terhubung ke Google Sheets. Periksa deployment Apps Script dan izin akses Web App.";
-    status.style.background = "#fff7ed";
-    status.style.borderColor = "#fed7aa";
-    status.style.color = "#9a3412";
+    setConnectionStatus("! STATUS DATABASE: GAGAL TERHUBUNG. Periksa deployment Apps Script, izin akses Web App, dan fungsi doGet.", "error");
     delete window[callbackName];
     script.remove();
   };
   document.body.appendChild(script);
-}
 
+  // Beri batas waktu agar status tidak terus-menerus 'menghubungkan'.
+  window.setTimeout(function() {
+    if (typeof window[callbackName] === "function") {
+      setConnectionStatus("! STATUS DATABASE: BELUM ADA JAWABAN DARI APPS SCRIPT. Periksa URL deployment dan pastikan kode doGet sudah dideploy sebagai versi terbaru.", "error");
+      delete window[callbackName];
+      const oldScript = document.getElementById("simkApiScript");
+      if (oldScript) oldScript.remove();
+    }
+  }, 15000);
+}
 loadDashboardSummary();
 </script>
 </body></html>
