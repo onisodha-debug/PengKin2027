@@ -103,7 +103,7 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
       <button class="btn" id="addUserButton" type="button">＋ Tambah Pengguna</button>
     </div>
     <div class="muted" id="userActionInfo" style="margin:0 0 12px">Pengelolaan akun tahap ini belum membuat atau mengubah password.</div>
-    <table><thead><tr><th>ID</th><th>Nama</th><th>Email login</th><th>Peran</th><th>ID Sekolah</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="userTableBody"><tr><td colspan="7" class="empty">Masukkan kunci admin lalu muat ulang.</td></tr></tbody></table>
+    <table><thead><tr><th>ID Akun</th><th>Nama</th><th>Email login</th><th>Peran</th><th>ID Sekolah</th><th>ID Guru</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="userTableBody"><tr><td colspan="8" class="empty">Masukkan kunci admin lalu muat ulang.</td></tr></tbody></table>
   </section>
   <div class="modal-backdrop" id="userModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="userModalTitle">
     <div class="school-modal">
@@ -219,7 +219,7 @@ async function loadUserList(){
   if(refresh.dataset.loading==="1")return;
   if(!key){
     info.textContent="Masukkan kunci admin terlebih dahulu, lalu klik Muat ulang.";
-    body.innerHTML='<tr><td colspan="7" class="empty">Kunci admin diperlukan.</td></tr>';
+    body.innerHTML='<tr><td colspan="8" class="empty">Kunci admin diperlukan.</td></tr>';
     return;
   }
   const original=refresh.dataset.originalLabel||refresh.textContent.trim();
@@ -229,7 +229,7 @@ async function loadUserList(){
   refresh.classList.add("is-loading");
   refresh.innerHTML='<span class="loading-mark">⟳</span> Memuat...';
   info.textContent="Mengambil daftar pengguna dari Google Sheets...";
-  body.innerHTML='<tr><td colspan="7" class="empty">Sedang memuat data pengguna...</td></tr>';
+  body.innerHTML='<tr><td colspan="8" class="empty">Sedang memuat data pengguna...</td></tr>';
   try{
     const rows=await new Promise((resolve,reject)=>{
       const cb="simkUserListCallback";delete window[cb];
@@ -253,9 +253,11 @@ async function loadUserList(){
     userRows=rows;
     renderUserRows();
     info.textContent=userRows.length+" pengguna ditemukan di Google Sheets.";
+    return userRows;
   }catch(error){
     info.textContent="Gagal memuat pengguna: "+error.message;
-    body.innerHTML='<tr><td colspan="7" class="empty">Gagal memuat data. Periksa kunci admin dan koneksi, lalu coba lagi.</td></tr>';
+    body.innerHTML='<tr><td colspan="8" class="empty">Gagal memuat data. Periksa kunci admin dan koneksi, lalu coba lagi.</td></tr>';
+    throw error;
   }finally{
     refresh.disabled=false;
     refresh.classList.remove("is-loading");
@@ -265,10 +267,10 @@ async function loadUserList(){
 }
 function renderUserRows(){
   const q=document.getElementById("userSearch").value.trim().toLowerCase();
-  const rows=userRows.filter(u=>[u.userId,u.nama,u.email,u.role,u.sekolahId].join(" ").toLowerCase().includes(q));
+  const rows=userRows.filter(u=>[u.userId,u.nama,u.email,u.role,u.sekolahId,u.guruId].join(" ").toLowerCase().includes(q));
   const body=document.getElementById("userTableBody");
-  if(!rows.length){body.innerHTML='<tr><td colspan="7" class="empty">Tidak ada pengguna yang cocok.</td></tr>';return;}
-  body.innerHTML=rows.map(u=>`<tr><td>${escapeHtml(u.userId)}</td><td>${escapeHtml(u.nama)}</td><td>${escapeHtml(u.email)}</td><td>${escapeHtml(u.role)}</td><td>${escapeHtml(u.sekolahId||"—")}</td><td><span class="school-status ${u.aktif?"active":"inactive"}">${u.aktif?"Aktif":"Nonaktif"}</span></td><td><div class="school-actions"><button class="btn small secondary" data-user-action="edit" data-id="${escapeHtml(u.userId)}">Edit</button><button class="btn small ${u.aktif?"warning":"secondary"}" data-user-action="toggle" data-id="${escapeHtml(u.userId)}" data-active="${u.aktif?"1":"0"}">${u.aktif?"Nonaktifkan":"Aktifkan"}</button></div></td></tr>`).join("");
+  if(!rows.length){body.innerHTML='<tr><td colspan="8" class="empty">Tidak ada pengguna yang cocok.</td></tr>';return;}
+  body.innerHTML=rows.map(u=>`<tr><td>${escapeHtml(u.userId)}</td><td>${escapeHtml(u.nama)}</td><td>${escapeHtml(u.email)}</td><td>${escapeHtml(u.role)}</td><td>${escapeHtml(u.sekolahId||"—")}</td><td>${escapeHtml(u.guruId||"—")}</td><td><span class="school-status ${u.aktif?"active":"inactive"}">${u.aktif?"Aktif":"Nonaktif"}</span></td><td><div class="school-actions"><button class="btn small secondary" data-user-action="edit" data-id="${escapeHtml(u.userId)}">Edit</button><button class="btn small ${u.aktif?"warning":"secondary"}" data-user-action="toggle" data-id="${escapeHtml(u.userId)}" data-active="${u.aktif?"1":"0"}">${u.aktif?"Nonaktifkan":"Aktifkan"}</button></div></td></tr>`).join("");
 }
 function openUserForm(user){
   const u=user||{};
