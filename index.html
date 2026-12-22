@@ -219,8 +219,9 @@ const activeSchool = role === "ADMIN_NASIONAL" && i === 0;
 const activeUser = role === "ADMIN_NASIONAL" && i === 1;
 const activeInstrument = role === "ADMIN_NASIONAL" && i === 2;
 const activeKsReport = role === "KS" && i === 4;
-const active = activeSchool || activeUser || activeInstrument || activeKsReport;
-const tag = activeSchool ? "Buka Data Sekolah →" : activeUser ? "Buka Pengguna →" : activeInstrument ? "Buka Instrumen Nasional →" : activeKsReport ? "Buka Laporan →" : "Menu tahap berikutnya";
+const activeGuruPra = role === "GURU" && i === 0;
+const active = activeSchool || activeUser || activeInstrument || activeKsReport || activeGuruPra;
+const tag = activeSchool ? "Buka Data Sekolah →" : activeUser ? "Buka Pengguna →" : activeInstrument ? "Buka Instrumen Nasional →" : activeKsReport ? "Buka Laporan →" : activeGuruPra ? "Pilih indikator & isi pra-observasi →" : "Menu tahap berikutnya";
 const cls = active ? "action is-button" : "action";
 const tagHtml = `<span class="tag">${tag}</span>`;
 return activeSchool
@@ -231,6 +232,8 @@ return activeSchool
 ? `<button type="button" class="${cls}" data-action="open-instruments"><span class="ico">${a[0]}</span><span><h3>${a[1]}</h3><p>${a[2]}</p>${tagHtml}</span></button>`
 : activeKsReport
 ? `<button type="button" class="${cls}" data-action="open-ks-report"><span class="ico">${a[0]}</span><span><h3>${a[1]}</h3><p>${a[2]}</p>${tagHtml}</span></button>`
+: activeGuruPra
+? `<button type="button" class="${cls}" data-action="open-guru-pra"><span class="ico">${a[0]}</span><span><h3>${a[1]}</h3><p>${a[2]}</p>${tagHtml}</span></button>`
 : `<div class="${cls}"><div class="ico">${a[0]}</div><div><h3>${a[1]}</h3><p>${a[2]}</p>${tagHtml}</div></div>`;
 }).join("");}
 // Modul Data Sekolah: kartu dibuat sebagai tombol yang jelas dan dapat diakses.
@@ -255,6 +258,8 @@ document.getElementById("actions").addEventListener("click", function(event) {
   if (trigger) openInstrumentModule();
   const userTrigger = event.target.closest('[data-action="open-users"]');
   if (userTrigger) openUserModule();
+  const guruPraTrigger = event.target.closest('[data-action="open-guru-pra"]');
+  if (guruPraTrigger) openGuruPraModule();
 });
 document.getElementById("closeInstrumentModule").addEventListener("click",()=>document.getElementById("instrumentModule").classList.remove("open"));
 document.getElementById("refreshInstruments").addEventListener("click",loadInstrumentList);
@@ -899,5 +904,59 @@ function loadDashboardSummary() {
   }, 15000);
 }
 loadDashboardSummary();
+
+// MODUL GURU: pemilihan indikator dan telaah RPP/pra-observasi (baca master, belum menyimpan siklus).
+let simkMasterCache = null;
+let simkSelectedIndicator = '';
+function openGuruPraModule(){
+  if(document.getElementById('roleSelect').value!=='GURU') return;
+  let panel=document.getElementById('guruPraModule');
+  if(!panel){
+    panel=document.createElement('section'); panel.id='guruPraModule'; panel.className='module open';
+    panel.style.cssText='margin:24px 0;padding:22px;border:1px solid #dbe3ee;border-radius:16px;background:#fff;';
+    panel.innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><h2 style="margin:0 0 6px">Pemilihan Indikator & Pra-Observasi</h2><p style="margin:0;color:#64748b">Pilih satu indikator utama untuk satu siklus observasi.</p></div><button type="button" class="btn secondary" id="closeGuruPra">Tutup</button></div><div id="guruPraStatus" style="margin:16px 0;padding:12px;background:#eff6ff;border-radius:10px">Memuat master instrumen...</div><div id="guruIndicatorList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px"></div><div id="guruIndicatorDetail" style="margin-top:18px"></div>`;
+    const anchor=document.querySelector('footer'); anchor.parentNode.insertBefore(panel,anchor);
+    document.getElementById('closeGuruPra').addEventListener('click',()=>panel.classList.remove('open'));
+  }
+  panel.classList.add('open'); panel.scrollIntoView({behavior:'smooth',block:'start'});
+  if(simkMasterCache){renderGuruIndicatorChoices();return;}
+  loadGuruInstrumentMaster();
+}
+function loadGuruInstrumentMaster(){
+  const status=document.getElementById('guruPraStatus'); status.textContent='Mengambil data 10 sheet master dari Google Sheets...';
+  const cb='simkInstrumentMasterCallback'; delete window[cb];
+  const old=document.getElementById('simkInstrumentMasterScript'); if(old)old.remove();
+  let settled=false;
+  const timer=setTimeout(()=>{if(!settled){settled=true;status.textContent='Tidak ada respons dari server. Periksa deployment Apps Script.';}},20000);
+  window[cb]=function(res){if(settled)return;settled=true;clearTimeout(timer);delete window[cb];
+    try{if(!res||!res.ok)throw new Error(res?.message||'Respons API tidak valid.');
+      simkMasterCache=res.data?.tabel||{};
+      const missing=res.data?.sheetTidakDitemukan||[];
+      if(missing.length)throw new Error('Sheet master tidak ditemukan: '+missing.join(', '));
+      const indicators=simkMasterCache.INDIKATOR_MASTER||[];
+      if(!indicators.length)throw new Error('Data indikator kosong.');
+      status.textContent='Master '+(res.data.versi||'')+' berhasil dibaca: '+indicators.length+' indikator. Pilih satu indikator utama.';
+      renderGuruIndicatorChoices();
+    }catch(err){status.textContent='Gagal memuat master: '+err.message;}
+  };
+  const script=document.createElement('script');script.id='simkInstrumentMasterScript';script.src=SIMK_API_URL+'?action=instrumentMaster&callback='+cb+'&_='+Date.now();
+  script.onerror=()=>{if(settled)return;settled=true;clearTimeout(timer);status.textContent='Koneksi ke master instrumen gagal.';};document.body.appendChild(script);
+}
+function renderGuruIndicatorChoices(){
+  const list=document.getElementById('guruIndicatorList');
+  const rows=simkMasterCache?.INDIKATOR_MASTER||[];
+  list.innerHTML=rows.map(r=>`<button type="button" data-indicator="${escapeAttr(r.kode_indikator)}" style="text-align:left;padding:16px;border:1px solid ${simkSelectedIndicator===r.kode_indikator?'#2563eb':'#dbe3ee'};border-radius:12px;background:${simkSelectedIndicator===r.kode_indikator?'#eff6ff':'#fff'};cursor:pointer"><small style="color:#64748b">${escapeHtml(r.dimensi||'')}</small><h3 style="margin:6px 0">${escapeHtml(r.nama_indikator||'')}</h3><p style="margin:0;color:#475569">${escapeHtml(r.deskripsi_indikator||'')}</p><strong style="display:block;margin-top:10px;color:#1d4ed8">${escapeHtml(r.kode_indikator)} · Pilih indikator</strong></button>`).join('');
+  list.querySelectorAll('[data-indicator]').forEach(b=>b.addEventListener('click',()=>{simkSelectedIndicator=b.dataset.indicator;renderGuruIndicatorChoices();renderGuruIndicatorDetail();}));
+  if(simkSelectedIndicator)renderGuruIndicatorDetail();
+}
+function renderGuruIndicatorDetail(){
+  const code=simkSelectedIndicator, tables=simkMasterCache||{};
+  const pick=(name)=> (tables[name]||[]).filter(r=>String(r.kode_indikator||'')===code);
+  const indicator=(tables.INDIKATOR_MASTER||[]).find(r=>r.kode_indikator===code);
+  const targets=pick('TARGET_PERILAKU'), rpp=pick('RPP_ASPEK'), pra=pick('PRA_PERTANYAAN');
+  const box=document.getElementById('guruIndicatorDetail');
+  box.innerHTML=`<div style="padding:18px;border:1px solid #dbe3ee;border-radius:14px;background:#f8fafc"><h3 style="margin-top:0">${escapeHtml(indicator?.nama_indikator||code)}</h3><p>${escapeHtml(indicator?.deskripsi_indikator||'')}</p><h4>1. Telaah kesesuaian RPP/Modul Ajar</h4><p style="color:#64748b">Bandingkan rencana pembelajaran dengan aspek indikator. Pilihan ini masih berupa pratinjau; belum disimpan.</p>${rpp.map((r,i)=>`<div style="padding:12px;background:#fff;border:1px solid #e2e8f0;border-radius:9px;margin:8px 0"><strong>${i+1}. ${escapeHtml(r.pertanyaan_telaah_rpp||'')}</strong><p style="margin:8px 0 0;color:#64748b">Jenis pemeriksaan: ${escapeHtml(r.jenis_pemeriksaan||'-')} · Status: ${escapeHtml(r.opsi_status||'-')}</p></div>`).join('')}<h4 style="margin-top:20px">2. Pertanyaan pra-observasi</h4>${pra.map((q,i)=>`<div style="padding:12px;background:#fff;border:1px solid #e2e8f0;border-radius:9px;margin:8px 0"><strong>${i+1}. ${escapeHtml(q.pertanyaan_pra_observasi||'')}</strong><p style="margin:8px 0 0;color:#64748b">Pengisi: ${escapeHtml(q.pengisi||'Guru')} · Jenis jawaban: ${escapeHtml(q.jenis_jawaban||'Isian')}</p></div>`).join('')}<h4 style="margin-top:20px">Target perilaku yang menjadi fokus observasi</h4><ol>${targets.map(t=>`<li style="margin:8px 0"><strong>${escapeHtml(t.rumusan_target_perilaku||'')}</strong><br><small style="color:#64748b">Fokus bukti: ${escapeHtml(t.fokus_bukti_yang_dicari||'')}</small></li>`).join('')}</ol><p style="padding:12px;background:#fff7ed;border-radius:8px;color:#9a3412">Tahap ini baru membaca dan menampilkan master. Pilihan indikator, telaah RPP, dan jawaban pra-observasi belum disimpan ke database. Penyimpanan akan dibuat pada tahap backend transaksi siklus.</p></div>`;
+}
+
 </script>
 </body></html>
