@@ -1414,54 +1414,150 @@ async function saveKsAction(action,payload){
   }catch(e){toast(e.message,"err");}
 }
 
-// ==================== GENERATOR LAPORAN OTOMATIS (TANPA AI) ====================
+// ==================== GENERATOR LAPORAN OTOMATIS (TANPA AI, GAYA NASKAH DINAS ~150 KATA/PARAGRAF) ====================
+function _kdSeed(str){
+  let h=0;const t=String(str||"");
+  for(let i=0;i<t.length;i++)h=((h<<5)-h)+t.charCodeAt(i)|0;
+  return Math.abs(h);
+}
+function _kdPick(arr,seed,offset){
+  return arr[(seed+(offset||0))%arr.length];
+}
+function _kdJoinNotes(sel,note,fallback){
+  const parts=[];
+  if(Array.isArray(sel)&&sel.length)parts.push(sel.map(x=>String(x).trim().replace(/\.+$/,"")).filter(Boolean).join("; "));
+  const n=String(note||"").trim().replace(/\.+$/,"");
+  if(n)parts.push(n);
+  return parts.length?parts.join(", dengan penekanan khusus bahwa "):fallback;
+}
+function _kdCleanSentence(txt){
+  const t=String(txt||"").trim();
+  if(!t)return "";
+  return /[.!?]$/.test(t)?t:(t+".");
+}
+
 function buildNarrativeReportHtml(wf,indObj){
   const g=wf.guru||{};
   const s=wf.school||{namaSekolah:"Sekolah Binaan Kecamatan Kademangan",npsn:"—",jenjang:"—",kecamatan:"Kademangan",kabupatenKota:"Kabupaten Blitar"};
   const ksName=(wf.ks&&wf.ks.nama)||STATE.user?.nama||"Kepala Sekolah";
   const pengName=(wf.pengawas&&wf.pengawas.nama)||"Belum ditetapkan";
-  const tglObs=wf.pra?.jadwalObservasi?formatDateIndo(wf.pra.jadwalObservasi):"tanggal sesuai jadwal pelaksanaan";
+  const namaGuru=g.nama||"Guru yang bersangkutan";
+  const namaSekolah=s.namaSekolah||"Satuan Pendidikan Binaan";
+  const tglObs=wf.pra?.jadwalObservasi?formatDateIndo(wf.pra.jadwalObservasi):"tanggal sesuai jadwal yang telah ditetapkan";
   const mapel=wf.pra?.mapel||g.mapel||"mata pelajaran yang diampu";
   const kelas=wf.pra?.kelas||g.kelasTugas||"kelas binaan";
   const materi=wf.pra?.materiTopik||"materi sesuai alur tujuan pembelajaran";
+  const tahun=(wf.siklus&&wf.siklus.tahunPenilaian)||String(new Date().getFullYear());
+  const seed=_kdSeed(namaGuru+(wf.cycleId||"")+indObj.kode);
 
-  // Analisis RPP
+  // --- BAB I. PENDAHULUAN (~150 kata) ---
+  const openPend=_kdPick([
+    `Pelaksanaan supervisi akademik dan observasi kinerja pembelajaran ini merupakan wujud komitmen profesional dalam menjaga mutu layanan pendidikan di ${namaSekolah}, Kecamatan Kademangan, pada tahun penilaian ${tahun}.`,
+    `Sebagai bagian dari penguatan tata kelola pembelajaran yang bermutu di lingkungan ${namaSekolah}, Kecamatan Kademangan, siklus observasi dan supervisi kinerja guru tahun ${tahun} ini disusun secara sistematis dan akuntabel.`,
+    `Dalam rangka memastikan terselenggaranya proses pembelajaran yang berpusat pada peserta didik di ${namaSekolah}, Kecamatan Kademangan, laporan supervisi akademik tahun penilaian ${tahun} ini disusun sebagai dokumentasi resmi pelaksanaan siklus kinerja guru.`
+  ],seed,1);
+  const pendNarasi=`${openPend} Seluruh tahapan kegiatan didokumentasikan melalui platform KI DEMANG (Kinerja Digital Kecamatan Kademangan) yang mengacu pada ketentuan Peraturan Direktur Jenderal Guru dan Tenaga Kependidikan Nomor 7607/B.B1/HK.03/2023 tentang Petunjuk Teknis Pengelolaan Kinerja Guru dan Kepala Sekolah. Fokus pengamatan yang ditetapkan bersama antara Kepala Sekolah dan ${namaGuru} berada pada dimensi ${indObj.dimensi}, khususnya indikator ${indObj.kode} yaitu ${indObj.nama}. Penyusunan laporan ini bertujuan tidak semata-mata untuk memenuhi kelengkapan administrasi, melainkan untuk menghadirkan potret objektif berbasis bukti faktual atas praktik pembelajaran di kelas, mendorong refleksi profesional yang konstruktif, serta merumuskan langkah tindak lanjut yang terukur demi peningkatan kualitas belajar peserta didik secara berkelanjutan di tingkat satuan pendidikan maupun wilayah binaan pengawas. Dengan demikian, seluruh dokumen ini diharapkan dapat memberikan nilai guna yang nyata bagi guru, kepala sekolah, serta pengawas pembina dalam merancang pendampingan akademik yang tepat sasaran dan berorientasi pada kemajuan belajar peserta didik.`;
+
+  // --- BAB II. 2.1 ANALISIS RPP / MODUL AJAR (~150 kata) ---
   const rppItems=(wf.pra?.rppTelaah&&wf.pra.rppTelaah.items)||{};
   const rppCounts={R1:0,R2:0,R3:0,R4:0};
   Object.values(rppItems).forEach(v=>{if(rppCounts[v]!==undefined)rppCounts[v]++;});
   const totalRpp=Object.keys(rppItems).length||7;
-  const rppNarasi=rppCounts.R1>=Math.ceil(totalRpp*0.7)
-    ? `Secara umum, perencanaan pembelajaran pada RPP/Modul Ajar yang diunggah oleh ${g.nama} telah disusun dengan sangat baik. Sebanyak ${rppCounts.R1} dari ${totalRpp} aspek yang ditelaah dinyatakan tercantum dan dijelaskan secara jelas, sementara ${rppCounts.R2} aspek masih perlu dirinci lebih lanjut. Hal ini menunjukkan kesiapan pedagogis yang kuat sebelum pelaksanaan observasi kelas.`
-    : `Berdasarkan hasil telaah dokumen RPP/Modul Ajar yang diunggah oleh ${g.nama}, terdapat ${rppCounts.R1} aspek yang sudah tercantum dan jelas, ${rppCounts.R2} aspek tercantum namun belum rinci, serta ${rppCounts.R3} aspek yang belum tercantum. Perlu penyempurnaan bertahap pada perangkat ajar agar selaras secara optimal dengan fokus indikator ${indObj.nama}.`;
+  const rppCatatan=String(wf.pra?.rppTelaah?.catatan||"").trim();
+  const rppOpen=_kdPick([
+    `Sebelum pelaksanaan pengamatan langsung di kelas, Kepala Sekolah telah melakukan penelaahan mendalam terhadap dokumen RPP atau Modul Ajar yang diajukan oleh ${namaGuru} untuk mata pelajaran ${mapel} di kelas ${kelas} dengan topik ${materi}.`,
+    `Tahap persiapan supervisi diawali dengan analisis kesesuaian perangkat ajar berupa RPP atau Modul Ajar yang disiapkan oleh ${namaGuru} guna mendukung pembelajaran mata pelajaran ${mapel} pada kelas ${kelas} dengan materi pokok ${materi}.`
+  ],seed,2);
+  let rppIsi="";
+  if(rppCounts.R1>=Math.ceil(totalRpp*0.7)){
+    rppIsi=`Dari ${totalRpp} aspek kesesuaian yang diverifikasi, sebanyak ${rppCounts.R1} aspek dinyatakan telah tercantum secara lengkap dan operasional, ${rppCounts.R2} aspek tercantum namun masih memerlukan penjabaran teknis lebih rinci, ${rppCounts.R3} aspek belum tercantum, serta ${rppCounts.R4} aspek dinilai belum relevan dengan sasaran indikator. Capaian ini mencerminkan kesiapan pedagogis yang matang dan keselarasan yang baik antara tujuan pembelajaran, langkah kegiatan, serta rencana asesmen dengan indikator ${indObj.nama}.`;
+  }else if(Object.keys(rppItems).length>0){
+    rppIsi=`Dari ${totalRpp} aspek kesesuaian yang diverifikasi, sebanyak ${rppCounts.R1} aspek telah tercantum dengan jelas, ${rppCounts.R2} aspek tercantum namun belum rinci, ${rppCounts.R3} aspek belum tercantum, dan ${rppCounts.R4} aspek memerlukan penyesuaian ulang agar relevan dengan konteks kelas. Temuan ini menjadi pijakan penting bagi guru untuk menyempurnakan alur kegiatan dan instrumen penilaian sehingga lebih terarah dalam menjawab fokus indikator ${indObj.nama}.`;
+  }else{
+    rppIsi=`Penelaahan dokumen perangkat ajar difokuskan pada keselarasan tujuan pembelajaran, skenario kegiatan inti, strategi keterlibatan peserta didik, dan kesiapan asesmen terhadap indikator ${indObj.nama}. Verifikasi rincian aspek akan dilengkapi secara bertahap seiring pemutakhiran data pada sistem sehingga catatan telaah tetap terjaga akurasinya sebelum kegiatan observasi berakhir. Keterpaduan antara perencanaan tertulis dan praktik nyata di kelas menjadi prasyarat utama agar supervisi akademik dapat memberikan umpan balik yang relevan, membangun, dan selaras dengan kebutuhan perkembangan kompetensi profesional guru.`;
+  }
+  const rppClosing=rppCatatan
+    ?`Adapun catatan khusus dari hasil telaah dokumen menyatakan bahwa ${_kdCleanSentence(rppCatatan.charAt(0).toLowerCase()+rppCatatan.slice(1))} Seluruh masukan tersebut telah dikomunikasikan secara terbuka agar dapat dioptimalkan pada pelaksanaan pembelajaran.`
+    :`Seluruh hasil penelaahan tersebut telah dikomunikasikan secara dialogis kepada guru agar perangkat ajar dapat dieksekusi secara efektif, adaptif, dan tetap berpihak pada kebutuhan belajar peserta didik selama proses observasi berlangsung. Hal ini penting agar setiap keputusan pedagogis yang diambil guru di dalam kelas senantiasa berpijak pada perencanaan yang terukur, sistematis, dan selaras dengan karakteristik perkembangan belajar peserta didik di satuan pendidikan.`;
+  const rppNarasi=`${rppOpen} ${rppIsi} ${rppClosing}`;
 
-  // TIRTA Pra
+  // --- BAB II. 2.2 PRA-OBSERVASI TIRTA (~150 kata) ---
   const tp=wf.pra?.tirtaPra||{};
-  const listText=(arr)=>arr&&arr.length?arr.join(" "):"telah dibahas dan disepakati secara bersama dalam dialog profesional.";
-  const praNarasi=`Dialog pra-observasi dilaksanakan menggunakan alur coaching TIRTA untuk menyelaraskan pemahaman antara Kepala Sekolah dan guru. Pada tahap Tujuan, disepakati bahwa fokus kegiatan adalah ${listText(tp.T?.selected)} Pada tahap Identifikasi, guru menggambarkan kondisi kelas yang meliputi: ${listText(tp.I?.selected)} Selanjutnya pada tahap Rencana Aksi, strategi yang dipilih adalah ${listText(tp.R?.selected)} Sebagai penutup, pada tahap Tanggung Jawab telah disepakati komitmen bahwa ${listText(tp.TA?.selected)}`;
+  const praOpen=_kdPick([
+    `Percakapan pra-observasi diselenggarakan secara kolaboratif dengan menerapkan alur coaching TIRTA guna membangun kesepahaman profesional antara Kepala Sekolah dan ${namaGuru} sebelum memasuki ruang kelas.`,
+    `Sebagai jembatan antara tahap perencanaan dan pelaksanaan observasi, Kepala Sekolah memfasilitasi dialog pra-observasi berbasis alur coaching TIRTA bersama ${namaGuru} dalam suasana kemitraan yang terbuka dan suportif.`
+  ],seed,3);
+  const tPra=_kdJoinNotes(tp.T?.selected,tp.T?.note,"peningkatan kualitas interaksi belajar dan keterlibatan aktif peserta didik pada indikator yang dipilih");
+  const iPra=_kdJoinNotes(tp.I?.selected,tp.I?.note,"karakteristik kesiapan belajar peserta didik serta dinamika kelas yang perlu diantisipasi secara tepat");
+  const rPra=_kdJoinNotes(tp.R?.selected,tp.R?.note,"penerapan langkah pembelajaran terstruktur yang memberi ruang partisipasi dan umpan balik bermakna");
+  const taPra=_kdJoinNotes(tp.TA?.selected,tp.TA?.note,"kesiapan guru melaksanakan rencana sesuai jadwal serta membuka ruang evaluasi bersama pasca-observasi");
+  const praNarasi=`${praOpen} Pada tahap Tujuan, kedua pihak menyepakati arah kegiatan yang berfokus pada ${_kdCleanSentence(tPra)} Selanjutnya pada tahap Identifikasi, guru memetakan kondisi nyata kelas secara objektif, meliputi ${_kdCleanSentence(iPra)} Berdasarkan pemetaan tersebut, tahap Rencana Aksi merumuskan langkah strategis berupa ${_kdCleanSentence(rPra)} Sebagai penguatan komitmen bersama, tahap Tanggung Jawab menegaskan kesepakatan bahwa ${_kdCleanSentence(taPra)} Melalui rangkaian dialog terstruktur ini, pelaksanaan observasi di kelas diharapkan berlangsung wajar tanpa tekanan administratif, sehingga guru dapat menampilkan praktik mengajar terbaik yang autentik dan relevan dengan kebutuhan belajar peserta didik. Kesepakatan yang dibangun dalam tahap pra-observasi juga menjadi rujukan utama dalam menafsirkan bukti lapangan pada tahap pengamatan maupun saat menyusun refleksi bersama pada sesi pasca-observasi, sehingga seluruh rangkaian supervisi berjalan utuh, adil, dan berorientasi pada penguatan kapasitas pendidik.`;
 
-  // Observasi Kelas
+  // --- BAB III. OBSERVASI KELAS (~150 kata) ---
   const obsItems=(wf.obs?.detail&&wf.obs.detail.items)||{};
   const scaleLabel={BELUM:"Belum Dilakukan",BELUM_EFEKTIF:"Dilakukan, Belum Efektif",EFEKTIF:"Dilakukan dan Efektif"};
   const obsKeys=Object.keys(obsItems);
-  const efektifCount=obsKeys.filter(k=>obsItems[k].status==="EFEKTIF").length;
+  const efektifList=obsKeys.filter(k=>obsItems[k].status==="EFEKTIF");
+  const belumEfList=obsKeys.filter(k=>obsItems[k].status==="BELUM_EFEKTIF");
+  const belumList=obsKeys.filter(k=>obsItems[k].status==="BELUM");
+  const obsCat=String(wf.obs?.catatanUmum||"").trim();
   const obsRowsHtml=obsKeys.length?obsKeys.map(k=>`<tr><td><strong>${esc(k)}</strong></td><td>${esc(obsItems[k].rumusan||"")}</td><td>${esc(scaleLabel[obsItems[k].status]||obsItems[k].status)}</td><td>${esc(obsItems[k].bukti||"Tercatat melalui pengamatan langsung.")}</td></tr>`).join(""):`<tr><td colspan="4" style="text-align:center;color:#64748b">Belum ada data observasi kelas yang disimpan.</td></tr>`;
-  const obsNarasi=obsKeys.length
-    ? `Pelaksanaan observasi kelas dilakukan pada ${tglObs} di kelas ${kelas} pada mata pelajaran ${mapel} dengan topik ${materi}. Dari ${obsKeys.length} fokus perilaku yang diamati pada indikator ${indObj.nama}, sebanyak ${efektifCount} fokus perilaku telah dilaksanakan secara efektif dan berdampak nyata terhadap keterlibatan belajar peserta didik. ${wf.obs?.catatanUmum?("Catatan umum observer: "+wf.obs.catatanUmum):""}`
-    : `Data observasi kelas belum diisi pada sistem sehingga kesimpulan efektivitas praktik mengajar akan dilengkapi setelah pelaksanaan pengamatan.`;
 
-  // TIRTA Pasca
+  let obsNarasi="";
+  if(obsKeys.length){
+    const obsOpen=_kdPick([
+      `Pengamatan langsung pelaksanaan pembelajaran dilaksanakan pada ${tglObs} di kelas ${kelas} pada mata pelajaran ${mapel} dengan materi ${materi}.`,
+      `Berdasarkan jadwal yang telah disepakati, kegiatan observasi kelas berlangsung pada ${tglObs} untuk mata pelajaran ${mapel} di kelas ${kelas} dengan bahasan pokok ${materi}.`
+    ],seed,4);
+    const kekuatanTxt=efektifList.length
+      ?`Praktik yang sudah berjalan efektif tampak pada ${efektifList.length} fokus perilaku (${efektifList.join(", ")}), yang menunjukkan konsistensi guru dalam menciptakan pengalaman belajar terarah serta responsif terhadap peserta didik.`
+      :`Belum terdapat fokus perilaku yang mencapai kategori dilakukan dan efektif secara penuh pada siklus pengamatan kali ini, sehingga diperlukan penguatan strategi pedagogis secara terencana.`;
+    const penguatanTxt=(belumEfList.length||belumList.length)
+      ?`Adapun area yang masih perlu dioptimalkan mencakup ${belumEfList.length?`${belumEfList.length} fokus perilaku yang telah dilakukan namun belum efektif (${belumEfList.join(", ")})`:""}${belumEfList.length&&belumList.length?" serta ":""}${belumList.length?`${belumList.length} fokus perilaku yang belum tampak dilakukan (${belumList.join(", ")})`:""}, sehingga memerlukan penajaman eksekusi pada pertemuan berikutnya.`
+      :`Seluruh fokus perilaku yang diamati pada indikator ${indObj.nama} telah terlaksana secara efektif, sehingga tantangan ke depan adalah menjaga konsistensi dan mengembangkannya sebagai praktik baik di tingkat satuan pendidikan.`;
+    const catTxt=obsCat
+      ?`Catatan lapangan observer menegaskan bahwa ${_kdCleanSentence(obsCat.charAt(0).toLowerCase()+obsCat.slice(1))}`
+      :`Seluruh penilaian didasarkan pada bukti faktual interaksi guru dan peserta didik selama pembelajaran berlangsung dari tahap pendahuluan hingga penutup. Pengumpulan bukti dilakukan secara objektif tanpa intervensi terhadap jalannya pembelajaran agar kondisi kelas yang terpotret benar-benar mencerminkan praktik keseharian guru. Hasil pengamatan ini selanjutnya disandingkan dengan rencana pembelajaran yang telah ditelaah untuk melihat tingkat keterlaksanaan strategi serta dampaknya terhadap keterlibatan belajar peserta didik secara menyeluruh.`;
+    obsNarasi=`${obsOpen} Pengamatan difokuskan pada ${obsKeys.length} fokus perilaku dalam indikator ${indObj.nama} dengan hasil capaian ${efektifList.length} berpredikat Dilakukan dan Efektif, ${belumEfList.length} Dilakukan namun Belum Efektif, serta ${belumList.length} Belum Dilakukan. ${kekuatanTxt} ${penguatanTxt} ${catTxt}`;
+  }else{
+    obsNarasi=`Pelaksanaan observasi kelas untuk mata pelajaran ${mapel} di kelas ${kelas} dengan materi ${materi} dijadwalkan pada ${tglObs} dengan fokus pengamatan indikator ${indObj.nama}. Pada saat laporan ini dicetak, rincian skor rubrik dan bukti faktual pengamatan belum tersimpan secara lengkap pada sistem. Oleh karena itu, simpulan efektivitas praktik mengajar, pemetaan kekuatan utama, serta penentuan fokus penguatan prioritas akan dilengkapi secara objektif segera setelah observer menyelesaikan pengisian data observasi kelas. Pendokumentasian yang akurat sangat penting agar rekomendasi pembinaan dan rencana tindak lanjut yang dihasilkan benar-benar berpijak pada temuan nyata di ruang kelas serta dapat dipertanggungjawabkan dalam administrasi kinerja sekolah.`;
+  }
+
+  // --- BAB IV. PASCA-OBSERVASI & RTL (~150 kata) ---
   const tpa=wf.pasca?.tirtaPasca||{};
-  const pascaNarasi=`Pasca pelaksanaan observasi, dilakukan percakapan reflektif menggunakan alur TIRTA. Pada tahap Tujuan Refleksi, guru menyampaikan bahwa ${listText(tpa.T?.selected)} Dari hasil Identifikasi temuan berbasis bukti, tergambar bahwa ${listText(tpa.I?.selected)} Berdasarkan hal tersebut, Rencana Tindak Lanjut (RTL) yang disepakati mencakup: ${listText(tpa.R?.selected)} Komitmen Tanggung Jawab yang akan dijalankan ke depan adalah ${listText(tpa.TA?.selected)}`;
+  const rtlArr=Array.isArray(wf.pasca?.rtlPilihan)?wf.pasca.rtlPilihan:[];
+  const pascaCat=String(wf.pasca?.catatanPasca||"").trim();
+  const pascaOpen=_kdPick([
+    `Usai pelaksanaan observasi kelas, Kepala Sekolah bersama ${namaGuru} melaksanakan dialog pasca-observasi berbasis alur coaching TIRTA sebagai sarana refleksi atas proses pembelajaran yang telah berlangsung.`,
+    `Tahap tindak lanjut diawali dengan percakapan reflektif pasca-observasi menggunakan kerangka coaching TIRTA antara Kepala Sekolah dan ${namaGuru} dengan mengedepankan umpan balik berbasis bukti faktual.`
+  ],seed,5);
+  const tPasca=_kdJoinNotes(tpa.T?.selected,tpa.T?.note,"mengidentifikasi keberhasilan utama serta aspek pembelajaran yang masih perlu ditingkatkan secara realistis");
+  const iPasca=_kdJoinNotes(tpa.I?.selected,tpa.I?.note,"keterkaitan antara strategi mengajar yang diterapkan dan respons keterlibatan belajar peserta didik di kelas");
+  const rPasca=_kdJoinNotes(tpa.R?.selected,tpa.R?.note,"penguatan praktik mengajar melalui eksplorasi referensi kurikulum, diskusi komunitas belajar, serta penyesuaian skenario ajar");
+  const taPasca=_kdJoinNotes(tpa.TA?.selected,tpa.TA?.note,"melaksanakan rencana tindak lanjut sesuai linimasa yang disepakati dan mendokumentasikan perkembangannya secara berkala");
+  const rtlTxt=rtlArr.length?`Pilihan Rencana Tindak Lanjut (RTL) yang tercatat meliputi: ${rtlArr.join("; ")}. `:"";
+  const extraPasca=pascaCat?`Selain itu, catatan refleksi tambahan menegaskan bahwa ${_kdCleanSentence(pascaCat.charAt(0).toLowerCase()+pascaCat.slice(1))} `:"";
+  const pascaNarasi=`${pascaOpen} Pada tahap Tujuan Refleksi, guru mengarahkan evaluasi diri untuk ${_kdCleanSentence(tPasca)} Pada tahap Identifikasi, analisis terhadap bukti pengamatan memperlihatkan ${_kdCleanSentence(iPasca)} Berangkat dari temuan tersebut, tahap Rencana Aksi menetapkan langkah perbaikan berupa ${_kdCleanSentence(rPasca)} ${rtlTxt}Komitmen Tanggung Jawab yang disepakati bersama adalah ${_kdCleanSentence(taPasca)} ${extraPasca}Dengan demikian, dialog pasca-observasi ini memastikan setiap temuan lapangan diterjemahkan menjadi aksi nyata yang terukur bagi peningkatan mutu pembelajaran di ${namaSekolah}. Pelaksanaan refleksi bersama juga diharapkan menumbuhkan budaya belajar yang positif di antara pendidik, sehingga setiap perbaikan praktik mengajar tidak berhenti pada satu siklus penilaian saja, melainkan berlanjut secara konsisten melalui kolaborasi aktif di komunitas belajar satuan pendidikan maupun forum musyawarah guru di tingkat kecamatan.`;
+
+  // --- BAB V. PENUTUP (~150 kata) ---
+  const penutupOpen=_kdPick([
+    `Pelaksanaan seluruh rangkaian siklus observasi dan supervisi kinerja pembelajaran di ${namaSekolah} ini diharapkan menjadi pijakan strategis bagi pengembangan kompetensi profesional berkelanjutan ${namaGuru}.`,
+    `Berdasarkan rangkaian tahapan pra-observasi, pengamatan langsung di kelas, serta refleksi pasca-observasi yang telah dilaksanakan, laporan ini menegaskan komitmen bersama antara ${namaGuru} dan ${namaSekolah} dalam meningkatkan mutu layanan belajar.`
+  ],seed,6);
+  const penutupStatus=obsKeys.length&&efektifList.length===obsKeys.length
+    ?`Capaian efektif pada seluruh fokus perilaku indikator ${indObj.nama} patut dipertahankan dan dibagikan sebagai inspirasi praktik baik bagi rekan sejawat melalui komunitas belajar di sekolah.`
+    :`Berbagai kekuatan yang telah teridentifikasi hendaknya terus dipertahankan, sementara aspek yang masih memerlukan penguatan diharapkan dapat ditindaklanjuti secara konsisten sesuai rencana perbaikan yang telah disepakati bersama.`;
+  const penutupNarasi=`${penutupOpen} ${penutupStatus} Melalui sinergi yang erat antara refleksi mandiri guru, pendampingan instruksional oleh Kepala Sekolah, serta pemantauan dan pembinaan berkelanjutan dari Pengawas Sekolah Kecamatan Kademangan, standar kualitas pembelajaran diharapkan terus bertumbuh secara terukur, adaptif, dan berdampak langsung terhadap capaian belajar peserta didik. Demikian laporan observasi dan supervisi pembelajaran ini disusun dengan sebenarnya sebagai bagian dari akuntabilitas pengelolaan kinerja guru melalui platform KI DEMANG dan untuk digunakan sebagaimana mestinya. Segala catatan, rekomendasi, serta rencana tindak lanjut yang tertuang dalam dokumen ini hendaknya menjadi rujukan bersama dalam pelaksanaan pendampingan lanjutan pada periode berikutnya agar peningkatan mutu pendidikan di satuan pendidikan dapat terlaksana secara berkesinambungan dan memberikan dampak positif bagi seluruh warga sekolah.`;
 
   return `
     <div style="text-align:center;border-bottom:3px double #0f172a;padding-bottom:14px;margin-bottom:20px">
       <div style="font-family:var(--font);font-size:12px;letter-spacing:.12em;color:#1d4ed8;font-weight:800">KI DEMANG · KECAMATAN KADEMANGAN</div>
       <h2 style="margin:6px 0 4px;font-size:19px">LAPORAN OBSERVASI DAN SUPERVISI PEMBELAJARAN</h2>
-      <div style="font-family:var(--font);font-size:13px;color:#475569">${esc(s.namaSekolah)} (NPSN: ${esc(s.npsn||"—")})</div>
+      <div style="font-family:var(--font);font-size:13px;color:#475569">${esc(namaSekolah)} (NPSN: ${esc(s.npsn||"—")})</div>
     </div>
 
     <table>
-      <tr><th style="width:32%">Nama Guru</th><td>${esc(g.nama||"—")}</td></tr>
+      <tr><th style="width:32%">Nama Guru</th><td>${esc(namaGuru)}</td></tr>
       <tr><th>NIP</th><td>${esc(g.nip||"—")}</td></tr>
       <tr><th>Mata Pelajaran / Kelas</th><td>${esc(mapel)} / ${esc(kelas)}</td></tr>
       <tr><th>Materi / Topik</th><td>${esc(materi)}</td></tr>
@@ -1470,28 +1566,27 @@ function buildNarrativeReportHtml(wf,indObj){
     </table>
 
     <h3>BAB I. PENDAHULUAN</h3>
-    <p>Laporan observasi dan supervisi pembelajaran ini disusun sebagai bentuk dokumentasi dan pertanggungjawaban profesional dalam kerangka pengelolaan kinerja guru di Kecamatan Kademangan melalui platform <strong>KI DEMANG (Kinerja Digital Kecamatan Kademangan)</strong>. Kegiatan mengacu pada delapan indikator kualitas pembelajaran berdasarkan Perdirjen GTK Nomor 7607/B.B1/HK.03/2023 yang berpusat pada peningkatan kualitas praktik mengajar dan hasil belajar peserta didik.</p>
+    <p style="text-align:justify;line-height:1.75">${esc(pendNarasi)}</p>
 
     <h3>BAB II. TELAAH RPP DAN DIALOG PRA-OBSERVASI (TIRTA)</h3>
     <h4>2.1 Hasil Analisis Kesesuaian RPP / Modul Ajar</h4>
-    <p>${esc(rppNarasi)}</p>
-    ${wf.pra?.rppTelaah?.catatan?`<p><em>Catatan telaah RPP:</em> ${esc(wf.pra.rppTelaah.catatan)}</p>`:""}
+    <p style="text-align:justify;line-height:1.75">${esc(rppNarasi)}</p>
     <h4>2.2 Ringkasan Percakapan Pra-Observasi (Alur TIRTA)</h4>
-    <p>${esc(praNarasi)}</p>
+    <p style="text-align:justify;line-height:1.75">${esc(praNarasi)}</p>
 
     <h3>BAB III. HASIL OBSERVASI PEMBELAJARAN DI KELAS</h3>
-    <p>${esc(obsNarasi)}</p>
+    <p style="text-align:justify;line-height:1.75">${esc(obsNarasi)}</p>
     <table>
       <thead><tr><th>Kode</th><th>Fokus Perilaku yang Diamati</th><th>Capaian</th><th>Bukti Faktual</th></tr></thead>
       <tbody>${obsRowsHtml}</tbody>
     </table>
-    ${wf.obs?.rekomendasiUmum?`<p><strong>Rekomendasi Kepala Sekolah:</strong> ${esc(wf.obs.rekomendasiUmum)}</p>`:""}
+    ${wf.obs?.rekomendasiUmum?`<p style="text-align:justify;line-height:1.75"><strong>Rekomendasi Kepala Sekolah:</strong> ${esc(wf.obs.rekomendasiUmum)}</p>`:""}
 
     <h3>BAB IV. PASCA-OBSERVASI DAN RENCANA TINDAK LANJUT (RTL)</h3>
-    <p>${esc(pascaNarasi)}</p>
+    <p style="text-align:justify;line-height:1.75">${esc(pascaNarasi)}</p>
 
     <h3>BAB V. PENUTUP</h3>
-    <p>Pelaksanaan siklus observasi kinerja pembelajaran ini diharapkan menjadi pijakan nyata bagi pengembangan kompetensi berkelanjutan ${esc(g.nama)} di ${esc(s.namaSekolah)}. Melalui sinergi antara refleksi guru, pendampingan Kepala Sekolah, dan pemantauan Pengawas Sekolah, mutu pembelajaran di Kecamatan Kademangan dapat terus meningkat secara terukur dan berkesinambungan.</p>
+    <p style="text-align:justify;line-height:1.75">${esc(penutupNarasi)}</p>
 
     <div class="sign-grid">
       <div>Mengetahui,<br>Pengawas Sekolah<div class="sign-space"></div><strong>${esc(pengName)}</strong><br><small>NIP. ${esc((wf.pengawas&&wf.pengawas.nip)||"—")}</small></div>
