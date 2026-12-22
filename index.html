@@ -240,6 +240,30 @@ th{font-size:11.5px;color:var(--muted);font-weight:700;text-transform:uppercase;
   .stats,.form-grid,.stage-bar,.stepper,.sign-grid{grid-template-columns:1fr}
   .form-grid .full{grid-column:auto}
 }
+
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:46px}
+.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--muted);width:34px;height:34px;border-radius:9px;cursor:pointer;display:grid;place-items:center;font-size:16px;transition:.14s}
+.pw-eye:hover{background:rgba(37,99,235,.1);color:var(--primary)}
+.school-card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:15px}
+.s-card{border-radius:18px;padding:20px;border:1.5px solid transparent;position:relative;overflow:hidden;transition:.2s;text-align:left;width:100%;cursor:pointer}
+.s-card.active{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 55%,#0284c7 100%);color:#fff;box-shadow:var(--shadow-blue)}
+.s-card.active::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 90% 10%,rgba(56,189,248,.28),transparent 46%);pointer-events:none}
+.s-card.idle{background:var(--surface-solid);color:var(--ink);border-color:var(--line);box-shadow:var(--shadow)}
+.s-card:hover{transform:translateY(-3px);filter:brightness(1.04)}
+.s-card h3{margin:0;font-size:16.5px;font-weight:800}
+.s-card p{margin:3px 0 0;font-size:12px;opacity:.88}
+.s-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 12px}
+.s-stat{padding:8px 6px;border-radius:11px;text-align:center;background:rgba(255,255,255,.14)}
+.s-card.idle .s-stat{background:var(--surface-soft)}
+.s-stat strong{display:block;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.s-stat small{font-size:10px;opacity:.85;font-weight:600}
+.s-card .t-progress{background:rgba(255,255,255,.24)}
+.s-card.idle .t-progress{background:var(--surface-soft)}
+.s-card.idle .t-progress span{background:var(--primary)}
+.sup-detail-panel{margin-top:20px;animation:fadeUp .22s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.auth-hint{font-size:11.5px;color:var(--muted);margin-top:12px;text-align:center;line-height:1.45}
 </style>
 </head>
 <body>
@@ -263,17 +287,17 @@ th{font-size:11.5px;color:var(--muted);font-weight:700;text-transform:uppercase;
       <h2>Masuk ke Platform</h2>
       <p>Gunakan NIP terdaftar untuk mengakses dashboard sesuai peran Anda.</p>
       <div class="field"><label for="loginNip">NIP</label><input id="loginNip" inputmode="numeric" placeholder="Contoh: 198501012010011001" autocomplete="username" required></div>
-      <div class="field"><label for="loginPassword">Password</label><input id="loginPassword" type="password" placeholder="Masukkan password" autocomplete="current-password" required></div>
+      <div class="field"><label for="loginPassword">Password</label><div class="pw-wrap"><input id="loginPassword" type="password" placeholder="Masukkan password" autocomplete="current-password" required><button type="button" class="pw-eye" data-toggle-pw="loginPassword" title="Lihat/sembunyikan password" aria-label="Lihat password">👁</button></div></div>
       <button class="btn" style="width:100%;padding:12px" type="submit" id="loginBtn">Masuk Sekarang</button>
-      <div class="auth-error" id="authError"></div>
+      <div class="auth-error" id="authError"></div><div class="auth-hint">Lupa password? Hubungi <strong>Admin</strong> untuk mereset password kembali ke default (<code>admin</code>).</div>
     </form>
 
     <form id="changePasswordForm" style="display:none">
       <h2>Ganti Password Awal</h2>
       <p>Demi keamanan akun, ganti password awal Anda sebelum melanjutkan.</p>
-      <div class="field"><label for="oldPassword">Password Saat Ini</label><input id="oldPassword" type="password" required></div>
-      <div class="field"><label for="newPassword">Password Baru (min. 8 karakter)</label><input id="newPassword" type="password" minlength="8" required></div>
-      <div class="field"><label for="confirmPassword">Ulangi Password Baru</label><input id="confirmPassword" type="password" minlength="8" required></div>
+      <div class="field"><label for="oldPassword">Password Saat Ini</label><div class="pw-wrap"><input id="oldPassword" type="password" required><button type="button" class="pw-eye" data-toggle-pw="oldPassword" title="Lihat/sembunyikan password">👁</button></div></div>
+      <div class="field"><label for="newPassword">Password Baru (min. 8 karakter)</label><div class="pw-wrap"><input id="newPassword" type="password" minlength="8" required><button type="button" class="pw-eye" data-toggle-pw="newPassword" title="Lihat/sembunyikan password">👁</button></div></div>
+      <div class="field"><label for="confirmPassword">Ulangi Password Baru</label><div class="pw-wrap"><input id="confirmPassword" type="password" minlength="8" required><button type="button" class="pw-eye" data-toggle-pw="confirmPassword" title="Lihat/sembunyikan password">👁</button></div></div>
       <button class="btn" style="width:100%;padding:12px" type="submit">Simpan & Masuk</button>
       <div class="auth-error" id="changePasswordError"></div>
     </form>
@@ -399,30 +423,35 @@ th{font-size:11.5px;color:var(--muted);font-weight:700;text-transform:uppercase;
 
     <!-- ============ VIEW: PENGAWAS ============ -->
     <section id="viewPengawas" style="display:none">
-      <div class="glass" style="margin-bottom:18px">
-        <div class="toolbar"><h3 style="margin:0">Progres Supervisi KS per Sekolah Binaan</h3><button class="btn secondary sm" id="supRefreshBtn" type="button">↻ Muat Ulang</button></div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Sekolah</th><th>Kepala Sekolah</th><th>Total Guru</th><th>Sudah Mulai</th><th>RPP</th><th>Diobservasi</th><th>Selesai</th><th>Progres</th></tr></thead>
-            <tbody id="supSchoolBody"></tbody>
-          </table>
+      <div class="toolbar">
+        <div>
+          <h3 style="margin:0">Sekolah Binaan Kecamatan Kademangan</h3>
+          <small style="color:var(--muted)">Klik kartu sekolah untuk melihat kartu guru, progres supervisi KS, dan laporan observasi.</small>
         </div>
+        <button class="btn secondary sm" id="supRefreshBtn" type="button">↻ Muat Ulang</button>
       </div>
 
-      <div class="form-grid">
-        <div class="glass">
-          <h3 style="margin:0 0 12px">Distribusi 8 Indikator Pilihan Guru</h3>
-          <div id="supIndicatorBars"></div>
-        </div>
-        <div class="glass">
-          <h3 style="margin:0 0 12px">Status Observasi & Laporan Guru</h3>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Guru</th><th>Sekolah</th><th>Indikator</th><th>Status</th><th>Laporan</th></tr></thead>
-              <tbody id="supTeacherBody"></tbody>
-            </table>
+      <div class="school-card-grid" id="supSchoolGrid"></div>
+
+      <!-- Drill-down Panel Detail Sekolah -->
+      <div class="glass sup-detail-panel" id="supSchoolDetail" style="display:none">
+        <div class="toolbar" style="margin-bottom:10px">
+          <div>
+            <h2 id="supDetailTitle" style="margin:0;font-size:20px;font-weight:800">Nama Sekolah</h2>
+            <p id="supDetailMeta" style="margin:2px 0 0;font-size:12.5px;color:var(--muted)"></p>
           </div>
+          <button class="btn secondary sm" id="supDetailCloseBtn" type="button">← Tutup Detail</button>
         </div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px">
+          <span class="badge">Biru = Sudah memulai (klik untuk lihat laporan)</span>
+          <span class="badge gray" style="margin-left:6px">Abu-abu = Belum memulai</span>
+        </div>
+        <div class="teacher-grid" id="supDetailTeacherGrid"></div>
+      </div>
+
+      <div class="glass" style="margin-top:20px">
+        <h3 style="margin:0 0 12px">Distribusi 8 Indikator Pilihan Guru (Semua Sekolah Binaan)</h3>
+        <div id="supIndicatorBars"></div>
       </div>
     </section>
 
@@ -649,6 +678,18 @@ if(savedTheme){
   document.documentElement.setAttribute("data-theme",savedTheme);
   document.getElementById("themeToggle").textContent=savedTheme==="dark"?"☀️ Terang":"🌙 Gelap";
 }
+
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-toggle-pw]");
+  if(!b)return;
+  const inp=document.getElementById(b.dataset.togglePw);
+  if(!inp)return;
+  const show=inp.type==="password";
+  inp.type=show?"text":"password";
+  b.textContent=show?"🙈":"👁";
+  b.setAttribute("aria-label",show?"Sembunyikan password":"Lihat password");
+});
 
 // ==================== AUTH ====================
 document.getElementById("loginForm").addEventListener("submit",async e=>{
@@ -1219,30 +1260,84 @@ function printReportWindow(html,guruName){
 }
 
 // ==================== DASHBOARD PENGAWAS ====================
+let SUP_CACHE=null;
 async function loadSupervisorDashboard(){
   const d=await jsonp("supervisorDashboard");
-  document.getElementById("supSchoolBody").innerHTML=d.perSchool.map(s=>{
+  SUP_CACHE=d;
+  const grid=document.getElementById("supSchoolGrid");
+  grid.innerHTML=d.perSchool.map(s=>{
     const pct=s.totalGuru?Math.round((s.selesai/s.totalGuru)*100):0;
-    return `<tr><td><strong>${esc(s.namaSekolah)}</strong><br><small style="color:var(--muted)">NPSN ${esc(s.npsn||"—")}</small></td><td>${esc(s.namaKs)}</td><td>${s.totalGuru}</td><td>${s.sudahMulai}</td><td>${s.rppSiap}</td><td>${s.sudahObs}</td><td>${s.selesai}</td><td><div style="display:flex;align-items:center;gap:6px"><div class="bar-track" style="min-width:70px"><div class="bar-fill" style="width:${pct}%"></div></div><strong>${pct}%</strong></div></td></tr>`;
-  }).join("")||'<tr><td colspan="8" style="text-align:center;color:var(--muted)">Belum ada sekolah aktif.</td></tr>';
+    const isActive=s.sudahMulai>0||s.sudahObs>0||s.selesai>0;
+    return `<button type="button" class="s-card ${isActive?"active":"idle"}" data-sup-school="${esc(s.sekolahId)}">
+      <div class="t-card-top">
+        <div>
+          <h3>${esc(s.namaSekolah)}</h3>
+          <p>NPSN ${esc(s.npsn||"—")} · KS: ${esc(s.namaKs)}</p>
+        </div>
+        <span class="t-chip">${pct}% Selesai</span>
+      </div>
+      <div class="s-stats">
+        <div class="s-stat"><strong>${s.totalGuru}</strong><small>Guru</small></div>
+        <div class="s-stat"><strong>${s.sudahMulai}</strong><small>Mulai</small></div>
+        <div class="s-stat"><strong>${s.sudahObs}</strong><small>Obs</small></div>
+        <div class="s-stat"><strong>${s.selesai}</strong><small>Selesai</small></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;opacity:.9"><span>Klik untuk buka daftar guru</span><span>RPP: ${s.rppSiap}</span></div>
+      <div class="t-progress"><span style="width:${pct}%"></span></div>
+    </button>`;
+  }).join("")||'<div class="glass" style="grid-column:1/-1;text-align:center;color:var(--muted)">Belum ada sekolah aktif.</div>';
+
+  grid.querySelectorAll("[data-sup-school]").forEach(btn=>btn.onclick=()=>openSupSchoolDetail(btn.dataset.supSchool));
 
   const maxCount=Math.max(1,...d.indicatorCounts.map(x=>x.jumlah));
   document.getElementById("supIndicatorBars").innerHTML=d.indicatorCounts.map(x=>`
     <div class="bar-row"><div class="bar-label">${esc(x.kode)} ${esc(x.nama)}</div><div class="bar-track"><div class="bar-fill" style="width:${Math.round((x.jumlah/maxCount)*100)}%"></div></div><div class="bar-val">${x.jumlah}</div></div>`).join("");
-
-  document.getElementById("supTeacherBody").innerHTML=d.teachers.map(t=>`
-    <tr><td><strong>${esc(t.nama)}</strong></td><td>${esc(t.namaSekolah)}</td><td>${esc(t.indikatorKode||"—")}</td><td><span class="badge ${t.selesaiSemua?"green":t.sudahMulai?"":"gray"}">${esc(t.statusLabel)}</span></td><td>${t.sudahMulai?`<button class="btn secondary sm" data-sup-report="${esc(t.guruId)}">Lihat</button>`:"—"}</td></tr>`).join("")||'<tr><td colspan="5" style="text-align:center;color:var(--muted)">Belum ada data guru.</td></tr>';
-
-  document.querySelectorAll("[data-sup-report]").forEach(b=>b.onclick=async()=>{
-    const wf=await jsonp("teacherWorkflow",{guruId:b.dataset.supReport});
-    const indObj=STATE.config.indicators.find(i=>i.kode===(wf.siklus?.indikatorKode||""))||STATE.config.indicators[0];
-    const html=buildNarrativeReportHtml(wf,indObj);
-    STATE.lastReportHtml=html;
-    document.getElementById("modalReportContent").innerHTML=`<div class="report-paper">${html}</div>`;
-    document.getElementById("reportModalBg").classList.add("open");
-  });
 }
-document.getElementById("supRefreshBtn").addEventListener("click",async()=>{await loadSupervisorDashboard();await refreshSummary();toast("Data pengawasan diperbarui.");});
+
+function openSupSchoolDetail(sekolahId){
+  if(!SUP_CACHE)return;
+  const s=SUP_CACHE.perSchool.find(x=>x.sekolahId===sekolahId);
+  if(!s)return;
+  const teachers=SUP_CACHE.teachers.filter(t=>t.sekolahId===sekolahId);
+  const panel=document.getElementById("supSchoolDetail");
+  document.getElementById("supDetailTitle").textContent=s.namaSekolah;
+  document.getElementById("supDetailMeta").textContent=`NPSN ${s.npsn||"—"} · Kepala Sekolah: ${s.namaKs} · ${s.selesai} dari ${s.totalGuru} guru selesai observasi`;
+  const grid=document.getElementById("supDetailTeacherGrid");
+  grid.innerHTML=teachers.map(t=>`
+    <button type="button" class="t-card ${t.sudahMulai?"started":"pending"}" ${t.sudahMulai?`data-sup-report="${esc(t.guruId)}"`:"disabled"}>
+      <div class="t-card-top">
+        <div>
+          <h3>${esc(t.nama)}</h3>
+          <p>${esc(t.mapel||"Mapel belum diisi")} · ${esc(t.kelas||"Kelas —")}</p>
+        </div>
+        <span class="t-chip">${esc(t.statusLabel)}</span>
+      </div>
+      <div class="t-meta">
+        <span>${t.indikatorKode?`🎯 ${esc(t.indikatorKode)}`:'Menunggu indikator'}</span>
+        <span>${t.hasRpp?'📄 RPP Siap':'📄 RPP —'}</span>
+        <span>${t.hasObs?'✅ Diobservasi':'⏳ Belum Obs'}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700"><span>${t.sudahMulai?"Klik untuk lihat & cetak laporan":"Menunggu guru memulai"}</span><span>${t.progressPct}%</span></div>
+      <div class="t-progress"><span style="width:${t.progressPct}%"></span></div>
+    </button>`).join("")||'<div class="glass" style="grid-column:1/-1;text-align:center;color:var(--muted)">Belum ada guru terdaftar di sekolah ini.</div>';
+
+  grid.querySelectorAll("[data-sup-report]").forEach(b=>b.onclick=async()=>{
+    try{
+      const wf=await jsonp("teacherWorkflow",{guruId:b.dataset.supReport});
+      const indObj=STATE.config.indicators.find(i=>i.kode===(wf.siklus?.indikatorKode||""))||STATE.config.indicators[0];
+      const reportHtml=buildNarrativeReportHtml(wf,indObj);
+      STATE.lastReportHtml=reportHtml;
+      document.getElementById("modalReportContent").innerHTML=`<div class="report-paper">${reportHtml}</div>`;
+      document.getElementById("reportModalBg").classList.add("open");
+    }catch(err){toast(err.message,"err");}
+  });
+
+  panel.style.display="block";
+  panel.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+document.getElementById("supDetailCloseBtn").addEventListener("click",()=>document.getElementById("supSchoolDetail").style.display="none");
+document.getElementById("supRefreshBtn").addEventListener("click",async()=>{document.getElementById("supSchoolDetail").style.display="none";await loadSupervisorDashboard();await refreshSummary();toast("Data pengawasan diperbarui.");});
 document.getElementById("closeReportModalBtn").addEventListener("click",()=>document.getElementById("reportModalBg").classList.remove("open"));
 document.getElementById("modalPrintReportBtn").addEventListener("click",()=>printReportWindow(STATE.lastReportHtml,"Laporan Observasi"));
 
@@ -1291,7 +1386,7 @@ function renderAdminTab(){
   else if(tab==="users"){
     body.innerHTML=`<div class="toolbar"><span style="color:var(--muted);font-size:13px">${d.users.length} pengguna terdaftar</span><button class="btn sm" id="admAddUser">＋ Tambah Pengguna</button></div>
     <div class="table-wrap"><table><thead><tr><th>ID</th><th>Nama</th><th>NIP</th><th>Peran</th><th>Sekolah</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
-    ${d.users.map(u=>`<tr><td>${esc(u.userId)}</td><td><strong>${esc(u.nama)}</strong><br><small style="color:var(--muted)">${esc(u.email||"")}</small></td><td>${esc(u.nip||"—")}</td><td><span class="badge">${esc(u.role)}</span></td><td>${esc(u.sekolahId||"—")}</td><td><span class="badge ${u.aktif?"green":"red"}">${u.aktif?"Aktif":"Nonaktif"}</span></td><td><button class="btn secondary sm" data-adm-toggle-user="${esc(u.userId)}" data-next="${!u.aktif}">${u.aktif?"Nonaktifkan":"Aktifkan"}</button></td></tr>`).join("")}
+    ${d.users.map(u=>`<tr><td>${esc(u.userId)}</td><td><strong>${esc(u.nama)}</strong><br><small style="color:var(--muted)">${esc(u.email||"")}</small></td><td>${esc(u.nip||"—")}</td><td><span class="badge">${esc(u.role)}</span></td><td>${esc(u.sekolahId||"—")}</td><td><span class="badge ${u.aktif?"green":"red"}">${u.aktif?"Aktif":"Nonaktif"}</span></td><td><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn warning sm" data-adm-reset-pw="${esc(u.userId)}" data-nama="${esc(u.nama)}">Reset PW</button><button class="btn secondary sm" data-adm-toggle-user="${esc(u.userId)}" data-next="${!u.aktif}">${u.aktif?"Nonaktifkan":"Aktifkan"}</button></div></td></tr>`).join("")}
     </tbody></table></div>`;
     document.getElementById("admAddUser").onclick=()=>openAdminModal("Tambah Pengguna",`
       <div class="form-grid">
@@ -1307,6 +1402,13 @@ function renderAdminTab(){
     body.querySelectorAll("[data-adm-toggle-user]").forEach(b=>b.onclick=async()=>{
       const r=await postApi({action:"toggleUser",userId:b.dataset.admToggleUser,aktif:b.dataset.next==="true"});
       if(!r.ok)return toast(r.message,"err");toast("Status pengguna diperbarui.");await loadAdminDashboard();
+    });
+    body.querySelectorAll("[data-adm-reset-pw]").forEach(b=>b.onclick=async()=>{
+      if(!confirm("Reset password untuk "+b.dataset.nama+" ke default (admin)? Pengguna wajib mengganti password saat login berikutnya."))return;
+      const r=await postApi({action:"resetUserPassword",userId:b.dataset.admResetPw});
+      if(!r.ok)return toast(r.message,"err");
+      toast(r.message||"Password berhasil direset ke admin.");
+      await loadAdminDashboard();
     });
   }
   else if(tab==="teachers"){
