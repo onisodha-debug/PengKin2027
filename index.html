@@ -23,6 +23,29 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
 .notice{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:12px 14px;border-radius:10px;font-size:12px;margin-bottom:16px}
 @media(max-width:850px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){header{padding:15px;align-items:flex-start}.userbox{font-size:11px}.wrap{padding:0 14px}.welcome{align-items:flex-start;flex-direction:column}h1{font-size:22px}.stats,.grid{grid-template-columns:1fr}.rolebox{width:100%;justify-content:space-between}.panel{overflow:auto}}
+
+.school-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.school-tools input{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff;color:var(--ink);min-width:190px}
+.school-tools .search{flex:1;min-width:220px}
+.school-actions{display:flex;gap:6px;flex-wrap:wrap}
+.btn.small{padding:6px 9px;font-size:11px}
+.btn.warning{background:#b45309}
+.btn.danger{background:#b91c1c}
+.school-status{font-size:11px;border-radius:20px;padding:4px 8px;display:inline-block}
+.school-status.active{background:#dcfce7;color:#166534}
+.school-status.inactive{background:#fee2e2;color:#991b1b}
+.modal-backdrop{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:50;align-items:center;justify-content:center;padding:18px}
+.modal-backdrop.open{display:flex}
+.school-modal{width:min(680px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:16px;padding:22px;box-shadow:0 20px 60px rgba(15,23,42,.25)}
+.school-modal h2{margin:0 0 6px;font-size:20px}
+.school-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field.full{grid-column:1/-1}
+.field label{font-size:12px;font-weight:650;color:#475569}
+.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;color:var(--ink);background:#fff}
+.field textarea{min-height:70px;resize:vertical}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+@media(max-width:650px){.school-form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.school-tools input{width:100%}table{min-width:760px}}
 </style>
 </head>
 <body>
@@ -43,10 +66,35 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
   <div class="sectionhead"><h2 id="quickTitle">Menu utama</h2></div>
   <div class="grid" id="actions"></div>
   <section class="panel module-panel" id="schoolModule">
-    <div class="sectionhead" style="margin-top:0"><h2>Data Sekolah</h2><button class="btn secondary" id="closeSchoolModule" type="button">Tutup</button></div>
-    <div class="module-toolbar"><div class="muted" id="schoolInfo">Memuat data sekolah...</div><button class="btn" id="refreshSchools" type="button">Muat ulang</button></div>
-    <table><thead><tr><th>ID Sekolah</th><th>Nama Sekolah</th><th>NPSN</th><th>Kecamatan</th><th>Status</th></tr></thead><tbody id="schoolTableBody"><tr><td colspan="5" class="empty">Menunggu data dari Google Sheets...</td></tr></tbody></table>
+    <div class="sectionhead" style="margin-top:0"><h2>Manajemen Data Sekolah</h2><button class="btn secondary" id="closeSchoolModule" type="button">Tutup</button></div>
+    <div class="module-toolbar"><div class="muted" id="schoolInfo">Memuat data sekolah...</div><button class="btn secondary" id="refreshSchools" type="button">↻ Muat ulang</button></div>
+    <div class="school-tools">
+      <input id="schoolAdminKey" type="password" autocomplete="off" placeholder="Kunci admin untuk menyimpan perubahan" aria-label="Kunci admin">
+      <input class="search" id="schoolSearch" type="search" placeholder="Cari nama sekolah atau NPSN..." aria-label="Cari sekolah">
+      <button class="btn" id="addSchoolButton" type="button">＋ Tambah Sekolah</button>
+    </div>
+    <div class="muted" id="schoolActionInfo" style="margin:0 0 12px">Pencarian langsung menyaring daftar. Untuk menambah, mengubah, atau mengganti status, masukkan kunci admin.</div>
+    <table><thead><tr><th>ID Sekolah</th><th>Nama Sekolah</th><th>NPSN</th><th>Jenjang</th><th>Kecamatan</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="schoolTableBody"><tr><td colspan="7" class="empty">Menunggu data dari Google Sheets...</td></tr></tbody></table>
   </section>
+  <div class="modal-backdrop" id="schoolModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="schoolModalTitle">
+    <div class="school-modal">
+      <h2 id="schoolModalTitle">Tambah Sekolah</h2>
+      <p id="schoolModalDescription">Lengkapi identitas sekolah.</p>
+      <form id="schoolForm">
+        <input type="hidden" id="schoolFormId">
+        <div class="school-form-grid">
+          <div class="field"><label for="formNpsn">NPSN (8 angka) *</label><input id="formNpsn" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" required></div>
+          <div class="field"><label for="formNama">Nama Sekolah *</label><input id="formNama" maxlength="200" required></div>
+          <div class="field"><label for="formJenjang">Jenjang</label><select id="formJenjang"><option value="">Pilih jenjang</option><option>PAUD</option><option>TK</option><option>SD</option><option>SMP</option><option>SMA</option><option>SMK</option><option>SLB</option></select></div>
+          <div class="field"><label for="formKecamatan">Kecamatan</label><input id="formKecamatan" maxlength="100"></div>
+          <div class="field"><label for="formKabupaten">Kabupaten/Kota</label><input id="formKabupaten" maxlength="100"></div>
+          <div class="field"><label for="formProvinsi">Provinsi</label><input id="formProvinsi" maxlength="100"></div>
+          <div class="field full"><label for="formAlamat">Alamat</label><textarea id="formAlamat" maxlength="500"></textarea></div>
+        </div>
+        <div class="modal-actions"><button class="btn secondary" id="cancelSchoolForm" type="button">Batal</button><button class="btn" id="saveSchoolButton" type="submit">Simpan Sekolah</button></div>
+      </form>
+    </div>
+  </div>
 </main>
 <footer>SIMKinerja Guru · Prototipe antarmuka</footer>
 <script>
@@ -80,6 +128,12 @@ document.getElementById("actions").addEventListener("click", function(event) {
 
 document.getElementById("closeSchoolModule").addEventListener("click",()=>document.getElementById("schoolModule").classList.remove("open"));
 document.getElementById("refreshSchools").addEventListener("click",loadSchoolList);
+document.getElementById("schoolSearch").addEventListener("input",renderSchoolRows);
+document.getElementById("addSchoolButton").addEventListener("click",()=>openSchoolForm());
+document.getElementById("cancelSchoolForm").addEventListener("click",closeSchoolForm);
+document.getElementById("schoolModalBackdrop").addEventListener("click",e=>{if(e.target.id==="schoolModalBackdrop")closeSchoolForm();});
+document.getElementById("schoolForm").addEventListener("submit",saveSchoolForm);
+document.getElementById("schoolTableBody").addEventListener("click",handleSchoolTableAction);
 
 document.getElementById("roleSelect").addEventListener("change",e=>render(e.target.value));
 render("ADMIN_NASIONAL");
@@ -108,38 +162,183 @@ function setConnectionStatus(message, state) {
   }
 }
 
+let schoolRows = [];
+
 function loadSchoolList() {
-  const body = document.getElementById("schoolTableBody");
-  const info = document.getElementById("schoolInfo");
-  body.innerHTML = '<tr><td colspan="5" class="empty">Mengambil data dari Google Sheets...</td></tr>';
-  info.textContent = "Menghubungi database...";
-  const callbackName = "simkSchoolListCallback";
-  delete window[callbackName];
-  const old = document.getElementById("simkSchoolApiScript"); if(old) old.remove();
-  window[callbackName] = function(response) {
-    try {
-      if (!response || !response.ok) throw new Error(response && response.message ? response.message : "Respons tidak valid.");
-      const rows = Array.isArray(response.data) ? response.data : [];
-      if (!rows.length) {
-        body.innerHTML = '<tr><td colspan="5" class="empty">Belum ada data sekolah.</td></tr>';
-      } else {
-        body.innerHTML = rows.map(r => `<tr><td>${escapeCell(r.sekolahId)}</td><td>${escapeCell(r.namaSekolah)}</td><td>${escapeCell(r.npsn)}</td><td>${escapeCell(r.kecamatan)}</td><td><span class="status">${escapeCell(r.status || "Aktif")}</span></td></tr>`).join("");
+  return new Promise((resolve, reject) => {
+    const body = document.getElementById("schoolTableBody");
+    const info = document.getElementById("schoolInfo");
+    body.innerHTML = '<tr><td colspan="7" class="empty">Mengambil data dari Google Sheets...</td></tr>';
+    info.textContent = "Menghubungi database...";
+    const callbackName = "simkSchoolListCallback";
+    delete window[callbackName];
+    const old = document.getElementById("simkSchoolApiScript"); if(old) old.remove();
+    let settled = false;
+    const finish = (ok, value) => {
+      if (settled) return;
+      settled = true;
+      delete window[callbackName];
+      const el=document.getElementById("simkSchoolApiScript"); if(el)el.remove();
+      ok ? resolve(value) : reject(value);
+    };
+    window[callbackName] = function(response) {
+      try {
+        if (!response || !response.ok) throw new Error(response && response.message ? response.message : "Respons tidak valid.");
+        schoolRows = Array.isArray(response.data) ? response.data : [];
+        renderSchoolRows();
+        info.textContent = `${schoolRows.length} sekolah ditemukan di Google Sheets.`;
+        finish(true, schoolRows);
+      } catch(err) {
+        info.textContent = "Gagal membaca data sekolah: " + err.message;
+        body.innerHTML = '<tr><td colspan="7" class="empty">Periksa fungsi API schoolList di Apps Script.</td></tr>';
+        finish(false, err);
       }
-      info.textContent = `${rows.length} sekolah ditemukan di Google Sheets.`;
-    } catch(err) {
-      info.textContent = "Gagal membaca data sekolah: " + err.message;
-      body.innerHTML = '<tr><td colspan="5" class="empty">Periksa fungsi API schoolList di Apps Script.</td></tr>';
-    } finally { delete window[callbackName]; const el=document.getElementById("simkSchoolApiScript"); if(el)el.remove(); }
+    };
+    const script=document.createElement("script"); script.id="simkSchoolApiScript";
+    script.src=SIMK_API_URL+"?action=schoolList&callback="+callbackName+"&_="+Date.now();
+    script.onerror=function(){info.textContent="Koneksi ke daftar sekolah gagal.";body.innerHTML='<tr><td colspan="7" class="empty">Gagal menghubungi Apps Script.</td></tr>';finish(false,new Error("Koneksi daftar sekolah gagal."));};
+    document.body.appendChild(script);
+    window.setTimeout(()=>{if(!settled)finish(false,new Error("Tidak ada respons dari Apps Script."));},15000);
+  });
+}
+
+function renderSchoolRows() {
+  const body = document.getElementById("schoolTableBody");
+  const query = document.getElementById("schoolSearch").value.trim().toLowerCase();
+  const filtered = schoolRows.filter(r =>
+    String(r.namaSekolah || "").toLowerCase().includes(query) ||
+    String(r.npsn || "").toLowerCase().includes(query) ||
+    String(r.kecamatan || "").toLowerCase().includes(query)
+  );
+  if (!filtered.length) {
+    body.innerHTML = `<tr><td colspan="7" class="empty">${schoolRows.length ? "Tidak ada sekolah yang cocok dengan pencarian." : "Belum ada data sekolah."}</td></tr>`;
+    return;
+  }
+  body.innerHTML = filtered.map(r => {
+    const active = r.aktif === true || String(r.status).toLowerCase() === "aktif";
+    return `<tr>
+      <td>${escapeCell(r.sekolahId)}</td>
+      <td><strong>${escapeCell(r.namaSekolah)}</strong></td>
+      <td>${escapeCell(r.npsn)}</td>
+      <td>${escapeCell(r.jenjang || "—")}</td>
+      <td>${escapeCell(r.kecamatan || "—")}</td>
+      <td><span class="school-status ${active ? "active" : "inactive"}">${active ? "Aktif" : "Nonaktif"}</span></td>
+      <td><div class="school-actions">
+        <button class="btn secondary small" type="button" data-school-edit="${escapeAttr(r.sekolahId)}">Edit</button>
+        <button class="btn ${active ? "warning" : ""} small" type="button" data-school-toggle="${escapeAttr(r.sekolahId)}" data-next="${active ? "false" : "true"}">${active ? "Nonaktifkan" : "Aktifkan"}</button>
+      </div></td>
+    </tr>`;
+  }).join("");
+}
+
+function openSchoolForm(row) {
+  const editing = !!row;
+  document.getElementById("schoolModalTitle").textContent = editing ? "Edit Data Sekolah" : "Tambah Sekolah";
+  document.getElementById("schoolModalDescription").textContent = editing ? "Perbarui identitas sekolah, lalu simpan." : "Masukkan identitas sekolah baru.";
+  document.getElementById("schoolFormId").value = editing ? row.sekolahId : "";
+  document.getElementById("formNpsn").value = editing ? row.npsn || "" : "";
+  document.getElementById("formNama").value = editing ? row.namaSekolah || "" : "";
+  document.getElementById("formJenjang").value = editing ? row.jenjang || "" : "";
+  document.getElementById("formKecamatan").value = editing ? row.kecamatan || "" : "";
+  document.getElementById("formKabupaten").value = editing ? row.kabupatenKota || "" : "";
+  document.getElementById("formProvinsi").value = editing ? row.provinsi || "" : "";
+  document.getElementById("formAlamat").value = editing ? row.alamat || "" : "";
+  document.getElementById("schoolModalBackdrop").classList.add("open");
+  document.getElementById("formNpsn").focus();
+}
+function closeSchoolForm(){document.getElementById("schoolModalBackdrop").classList.remove("open");}
+
+function getAdminKey() {
+  const key = document.getElementById("schoolAdminKey").value.trim();
+  if (!key) {
+    alert("Masukkan Kunci Admin terlebih dahulu. Kunci ini harus sama dengan SIMK_SCHOOL_ADMIN_KEY pada Script Properties Apps Script.");
+    document.getElementById("schoolAdminKey").focus();
+    return "";
+  }
+  return key;
+}
+
+async function sendSchoolMutation(payload, successMessage) {
+  const key = getAdminKey();
+  if (!key) return false;
+  payload.adminKey = key;
+  const info = document.getElementById("schoolActionInfo");
+  info.textContent = "Mengirim perubahan ke Google Sheets...";
+  try {
+    // POST dikirim sebagai form sederhana. Hasilnya diverifikasi dengan membaca ulang sheet.
+    await fetch(SIMK_API_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},
+      body: new URLSearchParams({payload: JSON.stringify(payload)})
+    });
+    await new Promise(resolve => setTimeout(resolve, 900));
+    const refreshed = await loadSchoolList();
+    let verified = false;
+    if (payload.action === "toggleSchool") {
+      const row = refreshed.find(r => String(r.sekolahId) === String(payload.schoolId));
+      verified = !!row && row.aktif === (payload.aktif === true);
+    } else {
+      const row = refreshed.find(r => String(r.npsn) === String(payload.school.npsn));
+      verified = !!row && String(row.namaSekolah) === String(payload.school.namaSekolah);
+    }
+    if (!verified) {
+      info.textContent = "Perubahan belum terverifikasi. Periksa kunci admin, lalu muat ulang atau coba lagi.";
+      return false;
+    }
+    info.textContent = successMessage + " Data berhasil diverifikasi dari Google Sheets.";
+    loadDashboardSummary();
+    return true;
+  } catch (error) {
+    info.textContent = "Perubahan belum dapat diverifikasi: " + error.message;
+    return false;
+  }
+}
+
+async function saveSchoolForm(event) {
+  event.preventDefault();
+  const schoolId = document.getElementById("schoolFormId").value;
+  const school = {
+    npsn: document.getElementById("formNpsn").value.trim(),
+    namaSekolah: document.getElementById("formNama").value.trim(),
+    jenjang: document.getElementById("formJenjang").value,
+    kecamatan: document.getElementById("formKecamatan").value.trim(),
+    kabupatenKota: document.getElementById("formKabupaten").value.trim(),
+    provinsi: document.getElementById("formProvinsi").value.trim(),
+    alamat: document.getElementById("formAlamat").value.trim()
   };
-  const script=document.createElement("script"); script.id="simkSchoolApiScript";
-  script.src=SIMK_API_URL+"?action=schoolList&callback="+callbackName+"&_="+Date.now();
-  script.onerror=function(){info.textContent="Koneksi ke daftar sekolah gagal.";body.innerHTML='<tr><td colspan="5" class="empty">Gagal menghubungi Apps Script.</td></tr>';delete window[callbackName];script.remove();};
-  document.body.appendChild(script);
-  window.setTimeout(()=>{if(typeof window[callbackName]==="function"){info.textContent="Tidak ada respons dari Apps Script.";delete window[callbackName];const el=document.getElementById("simkSchoolApiScript");if(el)el.remove();}},15000);
+  if (!/^\d{8}$/.test(school.npsn)) { alert("NPSN harus tepat 8 angka."); return; }
+  if (!school.namaSekolah) { alert("Nama sekolah wajib diisi."); return; }
+  const button = document.getElementById("saveSchoolButton");
+  button.disabled = true; button.textContent = "Menyimpan...";
+  const ok = await sendSchoolMutation({
+    action: schoolId ? "updateSchool" : "addSchool",
+    schoolId: schoolId,
+    school: school
+  }, schoolId ? "Permintaan perubahan sekolah dikirim." : "Permintaan penambahan sekolah dikirim.");
+  button.disabled = false; button.textContent = "Simpan Sekolah";
+  if (ok) closeSchoolForm();
+}
+
+function handleSchoolTableAction(event) {
+  const edit = event.target.closest("[data-school-edit]");
+  const toggle = event.target.closest("[data-school-toggle]");
+  if (edit) {
+    const row = schoolRows.find(r => String(r.sekolahId) === edit.dataset.schoolEdit);
+    if (row) openSchoolForm(row);
+  } else if (toggle) {
+    const row = schoolRows.find(r => String(r.sekolahId) === toggle.dataset.schoolToggle);
+    if (!row) return;
+    const next = toggle.dataset.next === "true";
+    const action = next ? "mengaktifkan" : "menonaktifkan";
+    if (!confirm(`Yakin ${action} ${row.namaSekolah}?`)) return;
+    sendSchoolMutation({action:"toggleSchool",schoolId:row.sekolahId,aktif:next}, "Permintaan perubahan status dikirim.");
+  }
 }
 function escapeCell(value) {
   return String(value ?? "—").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "'":"&#39;"}[ch]));
 }
+function escapeAttr(value){return escapeCell(value).replace(/`/g,"&#96;");}
 
 function loadDashboardSummary() {
   const callbackName = "simkDashboardCallback";
