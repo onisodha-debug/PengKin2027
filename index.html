@@ -264,6 +264,19 @@ th{font-size:11.5px;color:var(--muted);font-weight:700;text-transform:uppercase;
 .sup-detail-panel{margin-top:20px;animation:fadeUp .22s ease}
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 .auth-hint{font-size:11.5px;color:var(--muted);margin-top:12px;text-align:center;line-height:1.45}
+
+.mode-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.mode-btn{border:1.5px solid var(--line);background:var(--surface-solid);color:var(--muted);border-radius:12px;padding:11px 18px;font-size:13.5px;font-weight:700;cursor:pointer;transition:.18s;display:inline-flex;align-items:center;gap:8px}
+.mode-btn:hover{border-color:var(--primary);color:var(--ink)}
+.mode-btn.active{background:linear-gradient(135deg,#2563eb,#06b6d4);color:#fff;border-color:transparent;box-shadow:0 8px 24px rgba(37,99,235,.32);transform:translateY(-1px)}
+.quota-box{background:var(--surface-soft);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px}
+
+.obs-banner{display:none;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 18px;border-radius:16px;margin-bottom:16px;border:1.5px solid var(--line);font-size:13px}
+.obs-banner.eligible{display:flex;background:linear-gradient(135deg,rgba(16,185,129,.12),rgba(6,182,212,.09));border-color:rgba(16,185,129,.42)}
+.obs-banner.full{display:flex;background:linear-gradient(135deg,rgba(37,99,235,.1),rgba(6,182,212,.06));border-color:rgba(37,99,235,.3)}
+.obs-banner.locked{display:flex;background:rgba(217,119,6,.09);border-color:rgba(217,119,6,.35)}
+.tab-badge{display:inline-flex;align-items:center;justify-content:center;min-width:28px;padding:2px 7px;margin-left:6px;border-radius:999px;font-size:11px;font-weight:800;background:rgba(37,99,235,.14);color:var(--primary)}
+.tab.active .tab-badge{background:rgba(255,255,255,.25);color:#fff}
 </style>
 </head>
 <body>
@@ -342,6 +355,12 @@ th{font-size:11.5px;color:var(--muted);font-weight:700;text-transform:uppercase;
 
     <div class="stats" id="statsGrid"></div>
 
+    <!-- ============ DUAL-ROLE PLAIN BUTTONS (GURU + TIM OBSERVASI) ============ -->
+    <div id="dualModeBar" class="mode-bar" style="display:none">
+      <button type="button" class="mode-btn active" id="btnModeGuru">👤 Sebagai Guru</button>
+      <button type="button" class="mode-btn" id="btnModeObserver">👁 Sebagai Tim Observasi</button>
+    </div>
+
     <!-- ============ VIEW: GURU ============ -->
     <section id="viewGuru" style="display:none">
       <div class="stepper" id="guruStepper"></div>
@@ -387,15 +406,38 @@ th{font-size:11.5px;color:var(--muted);font-weight:700;text-transform:uppercase;
 
     <!-- ============ VIEW: KS / TIM OBSERVASI ============ -->
     <section id="viewKs" style="display:none">
-      <div class="toolbar">
-        <input class="search-input" id="ksSearch" type="search" placeholder="Cari nama guru atau mata pelajaran...">
-        <button class="btn secondary" id="ksRefreshBtn" type="button">↻ Muat Ulang Daftar Guru</button>
+      <div class="tabs" id="ksTabs">
+        <button class="tab active" type="button" data-ks-tab="teachers">Supervisi Guru</button>
+        <button class="tab" type="button" data-ks-tab="observers">Tim Observasi <span class="tab-badge" id="ksObsTabBadge" style="display:none">0/0</span></button>
       </div>
-      <div style="font-size:12.5px;color:var(--muted);margin-bottom:14px">
-        <span class="badge">Biru = Sudah memulai (bisa diklik)</span>
-        <span class="badge gray" style="margin-left:6px">Abu-abu = Belum memulai</span>
+
+      <div id="ksObsNoticeBanner" class="obs-banner"></div>
+      <div id="ksTabTeachers">
+        <div class="toolbar">
+          <input class="search-input" id="ksSearch" type="search" placeholder="Cari nama guru atau mata pelajaran...">
+          <button class="btn secondary" id="ksRefreshBtn" type="button">↻ Muat Ulang Daftar Guru</button>
+        </div>
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:14px">
+          <span class="badge">Biru = Sudah memulai (bisa diklik)</span>
+          <span class="badge gray" style="margin-left:6px">Abu-abu = Belum memulai</span>
+        </div>
+        <div class="teacher-grid" id="ksTeacherGrid"></div>
       </div>
-      <div class="teacher-grid" id="ksTeacherGrid"></div>
+
+      <div id="ksTabObservers" style="display:none">
+        <div class="glass">
+          <h3 style="margin:0 0 6px">Penunjukan Tim Observasi Sekolah</h3>
+          <p style="margin:0 0 14px;font-size:13px;color:var(--muted)">Aturan kuota: <strong>minimal 10 guru aktif</strong> dan kelipatannya (10–19 guru = 1 observer, 20–29 guru = 2 observer, dst.). Laporan final tetap diterbitkan oleh Kepala Sekolah.</p>
+          <div class="quota-box" id="ksQuotaBox">Memuat kuota Tim Observasi...</div>
+          <div id="ksObserverFormWrap" style="margin-bottom:16px"></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Nama Anggota</th><th>Peran Tim</th><th>Status</th><th>Aksi</th></tr></thead>
+              <tbody id="ksObserverBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
 
       <!-- Workspace Detail Guru -->
       <div class="glass" id="ksWorkspace" style="display:none;margin-top:22px">
@@ -506,6 +548,7 @@ const STATE = {
   teachers: [],
   activeWorkflow: null,
   activeStage: "rpp",
+  observerMode: false,
   adminTab: "schools",
   adminData: { schools: [], users: [], gurus: [], observers: [], logs: [] },
   lastReportHtml: ""
@@ -733,6 +776,7 @@ document.getElementById("changePasswordForm").addEventListener("submit",async e=
 document.getElementById("logoutBtn").addEventListener("click",async()=>{
   try{await postApi({action:"logout"});}catch(ignore){}
   STATE.token="";STATE.user=null;STATE.activeWorkflow=null;
+  document.getElementById("dualModeBar").style.display="none";
   document.getElementById("appShell").style.display="none";
   document.getElementById("authGate").style.display="grid";
   document.getElementById("loginForm").style.display="block";
@@ -759,13 +803,15 @@ async function enterApp(){
   }
 
   await refreshSummary();
+  document.getElementById("dualModeBar").style.display=(u.role==="GURU"&&u.isObserver)?"flex":"none";
+  STATE.observerMode=false;
   if(u.role==="GURU"){
-    document.getElementById("pageTitle").textContent="Dashboard Guru";
-    document.getElementById("pageDesc").textContent="Pilih indikator, fokus perilaku, jadwal observasi, dan unggah dokumen pembelajaran.";
-    document.getElementById("viewGuru").style.display="block";
-    await loadGuruDashboard();
+    await switchGuruMode(false);
   }else if(u.role==="KS"||u.role==="TIM_OBSERVASI"){
-    document.getElementById("pageTitle").textContent="Dashboard Kepala Sekolah";
+    document.getElementById("ksTabs").style.display=u.role==="KS"?"flex":"none";
+    const repBtn=document.querySelector('#wsStageBar .stage-btn[data-stage="laporan"]');
+    if(repBtn)repBtn.style.display=u.role==="KS"?"":"none";
+    document.getElementById("pageTitle").textContent=u.role==="KS"?"Dashboard Kepala Sekolah":"Dashboard Tim Observasi";
     document.getElementById("pageDesc").textContent="Kartu guru biru menandakan sudah memulai dan siap ditelaah & diobservasi.";
     document.getElementById("viewKs").style.display="block";
     await loadKsDashboard();
@@ -946,10 +992,125 @@ document.getElementById("uploadEvidenceBtn").addEventListener("click",async()=>{
   finally{btn.disabled=false;btn.textContent="📷 Unggah Foto / Video";}
 });
 
+
+async function switchGuruMode(isObsMode){
+  STATE.observerMode=!!isObsMode;
+  document.getElementById("btnModeGuru").classList.toggle("active",!isObsMode);
+  document.getElementById("btnModeObserver").classList.toggle("active",isObsMode);
+  document.getElementById("viewGuru").style.display=isObsMode?"none":"block";
+  document.getElementById("viewKs").style.display=isObsMode?"block":"none";
+  document.getElementById("ksWorkspace").style.display="none";
+  document.getElementById("ksTabs").style.display=isObsMode?"none":"flex";
+  document.getElementById("ksTabTeachers").style.display="block";
+  document.getElementById("ksTabObservers").style.display="none";
+
+  const repBtn=document.querySelector('#wsStageBar .stage-btn[data-stage="laporan"]');
+  if(repBtn)repBtn.style.display=isObsMode?"none":"";
+
+  if(isObsMode){
+    document.getElementById("pageTitle").textContent="Mode Tim Observasi";
+    document.getElementById("pageDesc").textContent="Bantu Kepala Sekolah menelaah RPP, Pra-Observasi, Observasi Kelas, dan Pasca-Observasi rekan guru. Nama Anda sendiri otomatis dikecualikan.";
+    await loadKsDashboard();
+  }else{
+    document.getElementById("pageTitle").textContent="Dashboard Guru";
+    document.getElementById("pageDesc").textContent="Pilih indikator, fokus perilaku, jadwal observasi, dan unggah dokumen pembelajaran.";
+    await loadGuruDashboard();
+  }
+}
+document.getElementById("btnModeGuru").addEventListener("click",()=>switchGuruMode(false));
+document.getElementById("btnModeObserver").addEventListener("click",()=>switchGuruMode(true));
+
+document.querySelectorAll("#ksTabs .tab").forEach(t=>t.addEventListener("click",async()=>{
+  document.querySelectorAll("#ksTabs .tab").forEach(x=>x.classList.remove("active"));
+  t.classList.add("active");
+  const isObsTab=t.dataset.ksTab==="observers";
+  document.getElementById("ksTabTeachers").style.display=isObsTab?"none":"block";
+  document.getElementById("ksTabObservers").style.display=isObsTab?"block":"none";
+  if(isObsTab)await loadKsObservers();
+}));
+
+async function loadKsObservers(){
+  try{
+    const info=await jsonp("ksObserverInfo");
+    const q=info.quota;
+    const canAdd=q.totalGuru>=10 && q.currentActive<q.maxQuota;
+    document.getElementById("ksQuotaBox").innerHTML=`
+      <div><strong>Total Guru Aktif:</strong> ${q.totalGuru} guru</div>
+      <div><strong>Kuota Tim Observasi:</strong> ${q.currentActive} / ${q.maxQuota} anggota</div>
+      <span class="badge ${q.maxQuota>0?"green":"amber"}">${q.totalGuru<10?"Belum memenuhi syarat (min. 10 guru)":canAdd?"Kuota tersedia":"Kuota penuh"}</span>`;
+
+    const existingUids=q.observers.filter(o=>o.aktif).map(o=>o.userId);
+    const eligible=info.candidates.filter(g=>g.userId && !existingUids.includes(g.userId));
+    document.getElementById("ksObserverFormWrap").innerHTML=canAdd && eligible.length
+      ? `<div class="toolbar"><select id="ksPickObserver" class="search-input">${eligible.map(g=>`<option value="${esc(g.userId)}">${esc(g.nama)} (${esc(g.mapel||"Guru")})</option>`).join("")}</select><button class="btn" id="ksAddObserverBtn" type="button">＋ Tunjuk sebagai Tim Observasi</button></div>`
+      : `<div style="font-size:12.5px;color:var(--muted)">${q.totalGuru<10?"Penunjukan Tim Observasi otomatis dikunci karena jumlah guru aktif masih di bawah 10 orang. KS melakukan observasi secara langsung.":"Kuota Tim Observasi sudah penuh atau belum ada kandidat guru lain."}</div>`;
+
+    const addBtn=document.getElementById("ksAddObserverBtn");
+    if(addBtn)addBtn.onclick=async()=>{
+      const uid=document.getElementById("ksPickObserver").value;
+      const res=await postApi({action:"addObserver",observer:{userId:uid,peranTim:"Anggota Tim"}});
+      if(!res.ok)return toast(res.message,"err");
+      toast("Guru berhasil ditunjuk sebagai Tim Observasi!");
+      await loadKsObservers();
+      refreshKsObserverBanner();
+    };
+
+    document.getElementById("ksObserverBody").innerHTML=q.observers.map(o=>`
+      <tr><td>${esc(o.timId)}</td><td><strong>${esc(o.nama)}</strong></td><td>${esc(o.peranTim)}</td><td><span class="badge ${o.aktif?"green":"red"}">${o.aktif?"Aktif":"Nonaktif"}</span></td>
+      <td><button class="btn secondary sm" data-ks-toggle-obs="${esc(o.timId)}" data-next="${!o.aktif}">${o.aktif?"Cabut":"Aktifkan"}</button></td></tr>`).join("")
+      ||'<tr><td colspan="5" style="text-align:center;color:var(--muted)">Belum ada anggota Tim Observasi.</td></tr>';
+
+    document.querySelectorAll("[data-ks-toggle-obs]").forEach(b=>b.onclick=async()=>{
+      const res=await postApi({action:"toggleObserver",timId:b.dataset.ksToggleObs,aktif:b.dataset.next==="true"});
+      if(!res.ok)return toast(res.message,"err");
+      toast("Status anggota Tim Observasi diperbarui.");
+      await loadKsObservers();
+      refreshKsObserverBanner();
+    });
+  }catch(e){toast(e.message,"err");}
+}
+
 // ==================== DASHBOARD KS ====================
+async function refreshKsObserverBanner(){
+  const banner=document.getElementById("ksObsNoticeBanner");
+  const badge=document.getElementById("ksObsTabBadge");
+  if(!banner||!badge)return;
+  if(!STATE.user||STATE.user.role!=="KS"||STATE.observerMode){
+    banner.style.display="none";
+    badge.style.display="none";
+    return;
+  }
+  try{
+    const info=await jsonp("ksObserverInfo");
+    const q=info.quota;
+    badge.style.display="inline-flex";
+    badge.textContent=q.currentActive+"/"+q.maxQuota;
+    if(q.totalGuru<10){
+      banner.className="obs-banner locked";
+      banner.innerHTML=`<div><strong>ℹ️ Tim Observasi Belum Tersedia</strong><div style="color:var(--muted);font-size:12.5px">Sekolah memiliki <strong>${q.totalGuru} guru aktif</strong> (minimal <strong>10 guru</strong> untuk menunjuk 1 observer). Supervisi dilakukan langsung oleh Kepala Sekolah.</div></div><span class="badge amber">0 / 0</span>`;
+    }else if(q.currentActive<q.maxQuota){
+      const sisa=q.maxQuota-q.currentActive;
+      banner.className="obs-banner eligible";
+      banner.innerHTML=`<div><strong>✨ Anda Berhak Menunjuk Tim Observasi</strong><div style="color:var(--muted);font-size:12.5px">Terdapat <strong>${q.totalGuru} guru aktif</strong> → kuota maksimal <strong>${q.maxQuota} observer</strong> (masih tersedia <strong>${sisa} slot</strong>).</div></div><button type="button" class="btn sm success" id="bannerGoObsBtn">Tunjuk Tim Observasi →</button>`;
+      document.getElementById("bannerGoObsBtn").onclick=()=>{
+        const obsTab=document.querySelector('#ksTabs .tab[data-ks-tab="observers"]');
+        if(obsTab)obsTab.click();
+      };
+    }else{
+      banner.className="obs-banner full";
+      banner.innerHTML=`<div><strong>✓ Kuota Tim Observasi Terpenuhi</strong><div style="color:var(--muted);font-size:12.5px">${q.currentActive} dari ${q.maxQuota} observer aktif untuk <strong>${q.totalGuru} guru aktif</strong>.</div></div><button type="button" class="btn secondary sm" id="bannerGoObsBtn">Kelola Tim</button>`;
+      document.getElementById("bannerGoObsBtn").onclick=()=>{
+        const obsTab=document.querySelector('#ksTabs .tab[data-ks-tab="observers"]');
+        if(obsTab)obsTab.click();
+      };
+    }
+  }catch(ignore){}
+}
+
 async function loadKsDashboard(){
-  STATE.teachers=await jsonp("teacherList");
+  STATE.teachers=await jsonp("teacherList",STATE.observerMode?{mode:"observer"}:{});
   renderKsTeacherGrid();
+  refreshKsObserverBanner();
 }
 function renderKsTeacherGrid(){
   const q=document.getElementById("ksSearch").value.trim().toLowerCase();
