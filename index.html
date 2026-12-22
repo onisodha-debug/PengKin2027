@@ -38,6 +38,7 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
 .modal-backdrop.open{display:flex}
 .school-modal{width:min(680px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:16px;padding:22px;box-shadow:0 20px 60px rgba(15,23,42,.25)}
 .school-modal h2{margin:0 0 6px;font-size:20px}
+.class-checkboxes{display:flex;gap:14px;flex-wrap:wrap;padding:9px 0}.class-checkboxes label{display:flex;align-items:center;gap:6px;font-weight:500}.class-checkboxes input{width:auto}
 .school-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
 .field{display:flex;flex-direction:column;gap:5px}
 .field.full{grid-column:1/-1}
@@ -120,7 +121,7 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
     <div class="user-tab-panel" id="userTabTeachers">
       <p class="module-note">Data Guru dibuat otomatis dari akun berperan GURU. Nama dan ID sekolah mengikuti Akun Pengguna; lengkapi NIP, NUPTK, mata pelajaran, dan rombel melalui tombol Edit.</p>
       <div class="school-tools"><input class="search" id="guruSearch" type="search" placeholder="Cari ID, nama, NIP, NUPTK, atau mata pelajaran..."><button class="btn" id="addGuruButton" type="button">↻ Sinkronkan dari Akun Guru</button></div>
-      <table><thead><tr><th>ID Guru</th><th>Nama Guru</th><th>NIP</th><th>NUPTK</th><th>Mata Pelajaran</th><th>ID Sekolah</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="guruTableBody"><tr><td colspan="8" class="empty">Klik Muat ulang untuk membaca data guru.</td></tr></tbody></table>
+      <table><thead><tr><th>ID Guru</th><th>Nama Guru</th><th>NIP</th><th>NUPTK</th><th>Status Kepegawaian</th><th>Pangkat/Golongan</th><th>Mata Pelajaran</th><th>Kelas Tugas</th><th>ID Sekolah</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="guruTableBody"><tr><td colspan="8" class="empty">Klik Muat ulang untuk membaca data guru.</td></tr></tbody></table>
     </div>
     <div class="user-tab-panel" id="userTabObservers">
       <p class="module-note">Daftar ini hanya referensi. Penunjukan anggota Tim Observasi dilakukan oleh KS dari akun guru, bukan oleh Admin Nasional.</p><div class="school-tools"><input class="search" id="observerSearch" type="search" placeholder="Cari ID tim, nama anggota, atau sekolah..."></div>
@@ -152,8 +153,10 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
           <div class="field"><label for="guruFormSchool">ID Sekolah</label><input id="guruFormSchool" required maxlength="80" placeholder="Contoh: S001"></div>
           <div class="field"><label for="guruFormNip">NIP</label><input id="guruFormNip" maxlength="30"></div>
           <div class="field"><label for="guruFormNuptk">NUPTK</label><input id="guruFormNuptk" maxlength="30"></div>
+          <div class="field"><label for="guruFormStatusKepegawaian">Status kepegawaian</label><select id="guruFormStatusKepegawaian"><option value="">— Pilih status —</option><option value="PNS">PNS</option><option value="PPPK">PPPK</option><option value="Non-ASN">Non-ASN</option><option value="Lainnya">Lainnya</option></select></div>
+          <div class="field"><label for="guruFormPangkatGolongan">Pangkat/Golongan (jika ada)</label><input id="guruFormPangkatGolongan" maxlength="30" placeholder="Contoh: III/c"></div>
           <div class="field"><label for="guruFormMapel">Mata pelajaran</label><input id="guruFormMapel" maxlength="120"></div>
-          <div class="field"><label for="guruFormRombel">Kelas/rombel tugas</label><input id="guruFormRombel" maxlength="120"></div>
+          <div class="field"><label>Kelas yang diampu</label><div class="class-checkboxes" id="guruClassChoices"><label><input type="checkbox" value="VII"> VII</label><label><input type="checkbox" value="VIII"> VIII</label><label><input type="checkbox" value="IX"> IX</label></div><small>Pilih lebih dari satu jika guru mengajar lintas tingkat. Disimpan pada kolom kelas_tugas.</small></div>
         </div>
         <div class="modal-actions"><button class="btn secondary" type="button" id="cancelGuruForm">Batal</button><button class="btn" type="submit" id="saveGuruButton">Simpan Data Guru</button></div>
       </form>
@@ -480,9 +483,9 @@ function jsonpAdmin(action){
 }
 function renderGuruRows(){
   const q=(document.getElementById("guruSearch").value||"").toLowerCase().trim();
-  const rows=guruRows.filter(x=>[x.guruId,x.nama,x.nip,x.nuptk,x.mapel,x.sekolahId].join(" ").toLowerCase().includes(q));
+  const rows=guruRows.filter(x=>[x.guruId,x.nama,x.nip,x.nuptk,x.statusKepegawaian,x.pangkatGolongan,x.mapel,x.kelasTugas,x.sekolahId].join(" ").toLowerCase().includes(q));
   const body=document.getElementById("guruTableBody");
-  body.innerHTML=rows.length?rows.map(x=>`<tr><td>${escapeHtml(x.guruId)}</td><td>${escapeHtml(x.nama)}</td><td>${escapeHtml(x.nip||"—")}</td><td>${escapeHtml(x.nuptk||"—")}</td><td>${escapeHtml(x.mapel||"—")}</td><td>${escapeHtml(x.sekolahId||"—")}</td><td><span class="school-status ${x.aktif?"active":"inactive"}">${x.aktif?"Aktif":"Nonaktif"}</span></td><td><div class="school-actions"><button class="btn small secondary" data-guru-action="edit" data-id="${escapeHtml(x.guruId)}">Edit</button><button class="btn small ${x.aktif?"warning":"secondary"}" data-guru-action="toggle" data-id="${escapeHtml(x.guruId)}" data-active="${x.aktif?"1":"0"}">${x.aktif?"Nonaktifkan":"Aktifkan"}</button></div></td></tr>`).join(""):'<tr><td colspan="8" class="empty">Belum ada data guru yang cocok.</td></tr>';
+  body.innerHTML=rows.length?rows.map(x=>`<tr><td>${escapeHtml(x.guruId)}</td><td>${escapeHtml(x.nama)}</td><td>${escapeHtml(x.nip||"—")}</td><td>${escapeHtml(x.nuptk||"—")}</td><td>${escapeHtml(x.statusKepegawaian||"Belum diisi")}</td><td>${escapeHtml(x.pangkatGolongan||"—")}</td><td>${escapeHtml(x.mapel||"—")}</td><td>${escapeHtml(x.kelasTugas||"—")}</td><td>${escapeHtml(x.sekolahId||"—")}</td><td><span class="school-status ${x.aktif?"active":"inactive"}">${x.aktif?"Aktif":"Nonaktif"}</span></td><td><div class="school-actions"><button class="btn small secondary" data-guru-action="edit" data-id="${escapeHtml(x.guruId)}">Edit</button><button class="btn small ${x.aktif?"warning":"secondary"}" data-guru-action="toggle" data-id="${escapeHtml(x.guruId)}" data-active="${x.aktif?"1":"0"}">${x.aktif?"Nonaktifkan":"Aktifkan"}</button></div></td></tr>`).join(""):'<tr><td colspan="11" class="empty">Belum ada data guru yang cocok.</td></tr>';
 }
 function renderObserverRows(){
   const q=(document.getElementById("observerSearch").value||"").toLowerCase().trim();
@@ -491,7 +494,7 @@ function renderObserverRows(){
   body.innerHTML=rows.length?rows.map(x=>`<tr><td>${escapeHtml(x.timId)}</td><td>${escapeHtml(x.sekolahId)}</td><td>${escapeHtml(x.userId)}</td><td>${escapeHtml(x.nama||"—")}</td><td>${escapeHtml(x.jabatan||"—")}</td><td><span class="school-status ${x.aktif?"active":"inactive"}">${x.aktif?"Aktif":"Nonaktif"}</span></td></tr>`).join(""):'<tr><td colspan="6" class="empty">Belum ada penugasan Tim Observasi.</td></tr>';
 }
 async function loadGuruList(){
-  const body=document.getElementById("guruTableBody");body.innerHTML='<tr><td colspan="8" class="empty">Memuat data guru...</td></tr>';
+  const body=document.getElementById("guruTableBody");body.innerHTML='<tr><td colspan="11" class="empty">Memuat data guru...</td></tr>';
   try{guruRows=await jsonpAdmin("guruList");renderGuruRows();document.getElementById("userInfo").textContent=guruRows.length+" data guru ditemukan.";}
   catch(e){body.innerHTML='<tr><td colspan="8" class="empty">'+escapeHtml(e.message)+'</td></tr>';document.getElementById("userActionInfo").textContent=e.message;}
 }
@@ -506,8 +509,11 @@ function openGuruForm(x){
   document.getElementById("guruFormSchool").value=x.sekolahId||"";document.getElementById("guruFormSchool").readOnly=!!x.guruId;
   document.getElementById("guruFormNip").value=x.nip||"";
   document.getElementById("guruFormNuptk").value=x.nuptk||"";
+  document.getElementById("guruFormStatusKepegawaian").value=x.statusKepegawaian||"";
+  document.getElementById("guruFormPangkatGolongan").value=x.pangkatGolongan||"";
   document.getElementById("guruFormMapel").value=x.mapel||"";
-  document.getElementById("guruFormRombel").value=x.rombel||"";
+  const selectedClasses=String(x.kelasTugas||"").split(",").map(v=>v.trim()).filter(Boolean);
+  document.querySelectorAll("#guruClassChoices input[type=checkbox]").forEach(cb=>cb.checked=selectedClasses.includes(cb.value));
   document.getElementById("guruModalTitle").textContent=x.guruId?"Lengkapi Data Profesional Guru":"Data Guru Dibuat dari Akun Pengguna";
   document.getElementById("guruModalBackdrop").classList.add("open");
 }
@@ -526,7 +532,7 @@ document.getElementById("cancelGuruForm").addEventListener("click",closeGuruForm
 document.getElementById("guruModalBackdrop").addEventListener("click",e=>{if(e.target.id==="guruModalBackdrop")closeGuruForm();});
 document.getElementById("guruForm").addEventListener("submit",async e=>{
   e.preventDefault();const id=document.getElementById("guruFormId").value;
-  const guru={nama:document.getElementById("guruFormName").value.trim(),sekolahId:document.getElementById("guruFormSchool").value.trim(),nip:document.getElementById("guruFormNip").value.trim(),nuptk:document.getElementById("guruFormNuptk").value.trim(),mapel:document.getElementById("guruFormMapel").value.trim(),rombel:document.getElementById("guruFormRombel").value.trim()};
+  const guru={nama:document.getElementById("guruFormName").value.trim(),sekolahId:document.getElementById("guruFormSchool").value.trim(),nip:document.getElementById("guruFormNip").value.trim(),nuptk:document.getElementById("guruFormNuptk").value.trim(),statusKepegawaian:document.getElementById("guruFormStatusKepegawaian").value,pangkatGolongan:document.getElementById("guruFormPangkatGolongan").value.trim(),mapel:document.getElementById("guruFormMapel").value.trim(),kelasTugas:Array.from(document.querySelectorAll("#guruClassChoices input[type=checkbox]:checked")).map(cb=>cb.value).join(", ")};
   const b=document.getElementById("saveGuruButton");b.disabled=true;b.textContent="Menyimpan...";
   await sendAdminMutation({action:id?"updateGuru":"addGuru",guruId:id,guru},loadGuruList);b.disabled=false;b.textContent="Simpan Data Guru";closeGuruForm();
 });
