@@ -729,7 +729,7 @@ async function compressImageIfNeeded(file){
   });
 }
 
-function printSchoolRecapReport(schoolName,npsn,ksName,pengName,teachers){
+function printSchoolRecapReport(schoolName,npsn,ksName,ksNip,pengName,pengNip,teachers){
   const rows=(teachers||[]).map((t,i)=>`<tr>
     <td style="text-align:center">${i+1}</td>
     <td>${esc(t.nama)}<br><small style="color:#475569">NIP. ${esc(t.nip||"—")}</small></td>
@@ -755,8 +755,8 @@ function printSchoolRecapReport(schoolName,npsn,ksName,pengName,teachers){
       <tbody>${rows}</tbody>
     </table>
     <div class="sign-grid">
-      <div>Mengetahui,<br>Pengawas Sekolah<div class="sign-space"></div><strong>${esc(pengName||"Pengawas Sekolah")}</strong></div>
-      <div>Kademangan, ${esc(formatDateIndo(new Date().toISOString()))}<br>Kepala Sekolah<div class="sign-space"></div><strong>${esc(ksName||"Kepala Sekolah")}</strong></div>
+      <div>Mengetahui,<br>Pengawas Sekolah<div class="sign-space"></div><strong>${esc(pengName||"Belum ditetapkan")}</strong><br><small>NIP. ${esc(pengNip||"—")}</small></div>
+      <div>Kademangan, ${esc(formatDateIndo(new Date().toISOString()))}<br>Kepala Sekolah<div class="sign-space"></div><strong>${esc(ksName||"Belum ditetapkan")}</strong><br><small>NIP. ${esc(ksNip||"—")}</small></div>
     </div>`;
   printReportWindow(html,"Rekap "+schoolName);
 }
@@ -1214,10 +1214,17 @@ function renderKsTeacherGrid(){
 }
 document.getElementById("ksSearch").addEventListener("input",renderKsTeacherGrid);
 document.getElementById("ksRefreshBtn").addEventListener("click",async()=>{await loadKsDashboard();await refreshSummary();toast("Daftar guru diperbarui.");});
-document.getElementById("ksPrintRecapBtn").addEventListener("click",()=>{
+document.getElementById("ksPrintRecapBtn").addEventListener("click",async()=>{
   if(!STATE.teachers.length)return toast("Belum ada data guru untuk dicetak.","err");
-  const schName=STATE.teachers[0].namaSekolah||"Sekolah";
-  printSchoolRecapReport(schName,"—",STATE.user?.nama||"Kepala Sekolah","Pengawas Sekolah",STATE.teachers);
+  let signers=null;
+  try{signers=await jsonp("schoolSigners",{sekolahId:STATE.user?.sekolahId||""});}catch(ignore){}
+  const schName=(signers&&signers.school&&signers.school.namaSekolah)||STATE.teachers[0].namaSekolah||"Sekolah";
+  const npsn=(signers&&signers.school&&signers.school.npsn)||"—";
+  const ksName=(signers&&signers.ks&&signers.ks.nama)||STATE.user?.nama||"Kepala Sekolah";
+  const ksNip=(signers&&signers.ks&&signers.ks.nip)||STATE.user?.nip||"";
+  const pengName=(signers&&signers.pengawas&&signers.pengawas.nama)||"Belum ditetapkan";
+  const pengNip=(signers&&signers.pengawas&&signers.pengawas.nip)||"";
+  printSchoolRecapReport(schName,npsn,ksName,ksNip,pengName,pengNip,STATE.teachers);
 });
 document.getElementById("wsCloseBtn").addEventListener("click",()=>document.getElementById("ksWorkspace").style.display="none");
 
@@ -1412,7 +1419,7 @@ function buildNarrativeReportHtml(wf,indObj){
   const g=wf.guru||{};
   const s=wf.school||{namaSekolah:"Sekolah Binaan Kecamatan Kademangan",npsn:"—",jenjang:"—",kecamatan:"Kademangan",kabupatenKota:"Kabupaten Blitar"};
   const ksName=(wf.ks&&wf.ks.nama)||STATE.user?.nama||"Kepala Sekolah";
-  const pengName=(wf.pengawas&&wf.pengawas.nama)||"Pengawas Sekolah";
+  const pengName=(wf.pengawas&&wf.pengawas.nama)||"Belum ditetapkan";
   const tglObs=wf.pra?.jadwalObservasi?formatDateIndo(wf.pra.jadwalObservasi):"tanggal sesuai jadwal pelaksanaan";
   const mapel=wf.pra?.mapel||g.mapel||"mata pelajaran yang diampu";
   const kelas=wf.pra?.kelas||g.kelasTugas||"kelas binaan";
@@ -1586,7 +1593,7 @@ document.getElementById("supPrintRecapBtn").addEventListener("click",()=>{
   const s=SUP_CACHE.perSchool.find(x=>x.sekolahId===SUP_ACTIVE_SCHOOL_ID);
   if(!s)return;
   const list=SUP_CACHE.teachers.filter(t=>t.sekolahId===s.sekolahId);
-  printSchoolRecapReport(s.namaSekolah,s.npsn,s.namaKs,STATE.user?.nama||"Pengawas Sekolah",list);
+  printSchoolRecapReport(s.namaSekolah,s.npsn,s.namaKs,s.nipKs||"",s.namaPengawas||"Belum ditetapkan",s.nipPengawas||"",list);
 });
 document.getElementById("supRefreshBtn").addEventListener("click",async()=>{document.getElementById("supSchoolDetail").style.display="none";await loadSupervisorDashboard();await refreshSummary();toast("Data pengawasan diperbarui.");});
 document.getElementById("closeReportModalBtn").addEventListener("click",()=>document.getElementById("reportModalBg").classList.remove("open"));
