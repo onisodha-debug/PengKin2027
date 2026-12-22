@@ -54,6 +54,13 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
 #refreshUsers.is-loading{opacity:.82;cursor:wait}
 #refreshUsers .loading-mark{display:inline-block;animation:simk-spin .8s linear infinite;margin-right:6px}
 @keyframes simk-spin{to{transform:rotate(360deg)}}
+
+.user-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 14px;border-bottom:1px solid #dce3eb;padding-bottom:10px}
+.user-tab{border:1px solid #d8e1ee;background:#f5f8fc;color:#38516e;border-radius:10px;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer}
+.user-tab.active{background:#1f5fe5;color:#fff;border-color:#1f5fe5}
+.user-tab-panel{display:none}
+.user-tab-panel.active{display:block}
+.user-tab:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -93,17 +100,31 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
   </section>
   <section class="panel module-panel" id="userModule">
     <div class="sectionhead" style="margin-top:0"><h2>Manajemen Pengguna</h2><button class="btn secondary" id="closeUserModule" type="button">Tutup</button></div>
-    <div class="module-toolbar"><div class="muted" id="userInfo">Masukkan kunci admin untuk membaca daftar akun.</div><button class="btn secondary" id="refreshUsers" type="button">↻ Muat ulang</button></div>
+    <div class="module-toolbar"><div class="muted" id="userInfo">Masukkan kunci admin untuk membaca data.</div><button class="btn secondary" id="refreshUsers" type="button">↻ Muat ulang</button></div>
     <div class="school-tools">
       <div class="admin-key-wrap">
         <input id="userAdminKey" type="password" autocomplete="off" placeholder="Kunci admin" aria-label="Kunci admin pengguna">
         <button class="key-visibility" id="toggleAdminKey" type="button" aria-label="Tampilkan kunci admin" title="Tampilkan kunci admin">👁</button>
       </div>
-      <input class="search" id="userSearch" type="search" placeholder="Cari nama, email, peran, atau sekolah..." aria-label="Cari pengguna">
-      <button class="btn" id="addUserButton" type="button">＋ Tambah Pengguna</button>
     </div>
-    <div class="muted" id="userActionInfo" style="margin:0 0 12px">Pengelolaan akun tahap ini belum membuat atau mengubah password.</div>
-    <table><thead><tr><th>ID Akun</th><th>Nama</th><th>Email login</th><th>Peran</th><th>ID Sekolah</th><th>ID Guru</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="userTableBody"><tr><td colspan="8" class="empty">Masukkan kunci admin lalu muat ulang.</td></tr></tbody></table>
+    <div class="muted" id="userActionInfo" style="margin:0 0 12px">Kunci admin digunakan untuk mengelola akun, data guru, dan tim observasi.</div>
+    <div class="user-tabs" role="tablist" aria-label="Manajemen pengguna">
+      <button class="user-tab active" type="button" data-user-tab="accounts">Akun Pengguna</button>
+      <button class="user-tab" type="button" data-user-tab="teachers">Data Guru</button>
+      <button class="user-tab" type="button" data-user-tab="observers">Tim Observasi</button>
+    </div>
+    <div class="user-tab-panel active" id="userTabAccounts">
+      <div class="school-tools"><input class="search" id="userSearch" type="search" placeholder="Cari nama, email, peran, sekolah, atau ID guru..." aria-label="Cari pengguna"><button class="btn" id="addUserButton" type="button">＋ Tambah Pengguna</button></div>
+      <table><thead><tr><th>ID Akun</th><th>Nama</th><th>Email login</th><th>Peran</th><th>ID Sekolah</th><th>ID Guru</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="userTableBody"><tr><td colspan="8" class="empty">Masukkan kunci admin lalu muat ulang.</td></tr></tbody></table>
+    </div>
+    <div class="user-tab-panel" id="userTabTeachers">
+      <div class="school-tools"><input class="search" id="guruSearch" type="search" placeholder="Cari ID, nama, NIP, NUPTK, atau mata pelajaran..."><button class="btn" id="addGuruButton" type="button">＋ Tambah Guru</button></div>
+      <table><thead><tr><th>ID Guru</th><th>Nama Guru</th><th>NIP</th><th>NUPTK</th><th>Mata Pelajaran</th><th>ID Sekolah</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="guruTableBody"><tr><td colspan="8" class="empty">Klik Muat ulang untuk membaca data guru.</td></tr></tbody></table>
+    </div>
+    <div class="user-tab-panel" id="userTabObservers">
+      <div class="school-tools"><input class="search" id="observerSearch" type="search" placeholder="Cari ID tim, nama anggota, atau sekolah..."><button class="btn" id="addObserverButton" type="button">＋ Tambah Anggota Tim</button></div>
+      <table><thead><tr><th>ID Tim</th><th>ID Sekolah</th><th>ID Akun</th><th>Nama Anggota</th><th>Jabatan/Peran Tim</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="observerTableBody"><tr><td colspan="7" class="empty">Klik Muat ulang untuk membaca tim observasi.</td></tr></tbody></table>
+    </div>
   </section>
   <div class="modal-backdrop" id="userModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="userModalTitle">
     <div class="school-modal">
@@ -118,6 +139,35 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
           <div class="field"><label for="userFormGuru">ID Guru (jika ada)</label><input id="userFormGuru" maxlength="80" placeholder="Contoh: G001"></div>
         </div>
         <div class="modal-actions"><button class="btn secondary" id="cancelUserForm" type="button">Batal</button><button class="btn" id="saveUserButton" type="submit">Simpan Pengguna</button></div>
+      </form>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="guruModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="guruModalTitle">
+    <div class="school-modal">
+      <h2 id="guruModalTitle">Tambah Data Guru</h2><p>Data identitas guru disimpan pada sheet GURU.</p>
+      <form id="guruForm"><input type="hidden" id="guruFormId">
+        <div class="school-form-grid">
+          <div class="field"><label for="guruFormName">Nama guru</label><input id="guruFormName" required maxlength="160"></div>
+          <div class="field"><label for="guruFormSchool">ID Sekolah</label><input id="guruFormSchool" required maxlength="80" placeholder="Contoh: S001"></div>
+          <div class="field"><label for="guruFormNip">NIP</label><input id="guruFormNip" maxlength="30"></div>
+          <div class="field"><label for="guruFormNuptk">NUPTK</label><input id="guruFormNuptk" maxlength="30"></div>
+          <div class="field"><label for="guruFormMapel">Mata pelajaran</label><input id="guruFormMapel" maxlength="120"></div>
+          <div class="field"><label for="guruFormRombel">Kelas/rombel tugas</label><input id="guruFormRombel" maxlength="120"></div>
+        </div>
+        <div class="modal-actions"><button class="btn secondary" type="button" id="cancelGuruForm">Batal</button><button class="btn" type="submit" id="saveGuruButton">Simpan Data Guru</button></div>
+      </form>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="observerModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="observerModalTitle">
+    <div class="school-modal">
+      <h2 id="observerModalTitle">Tambah Anggota Tim Observasi</h2><p>Anggota tim harus memiliki akun pada sheet USERS.</p>
+      <form id="observerForm"><input type="hidden" id="observerFormId">
+        <div class="school-form-grid">
+          <div class="field"><label for="observerFormSchool">ID Sekolah</label><input id="observerFormSchool" required maxlength="80" placeholder="Contoh: S001"></div>
+          <div class="field"><label for="observerFormUser">ID Akun Pengguna</label><input id="observerFormUser" required maxlength="80" placeholder="Contoh: U005"></div>
+          <div class="field"><label for="observerFormRole">Jabatan/Peran dalam Tim</label><input id="observerFormRole" maxlength="120" placeholder="Contoh: Anggota Tim"></div>
+        </div>
+        <div class="modal-actions"><button class="btn secondary" type="button" id="cancelObserverForm">Batal</button><button class="btn" type="submit" id="saveObserverButton">Simpan Anggota</button></div>
       </form>
     </div>
   </div>
@@ -209,7 +259,10 @@ function openUserModule(){
   if(document.getElementById("roleSelect").value!=="ADMIN_NASIONAL")return;
   document.getElementById("userModule").classList.add("open");
   document.getElementById("userModule").scrollIntoView({behavior:"smooth",block:"start"});
+  activateUserTab("accounts");
   loadUserList();
+  loadGuruList();
+  loadObserverList();
 }
 async function loadUserList(){
   const key=getUserAdminKey();
@@ -368,7 +421,12 @@ function handleUserTableAction(e){
 }
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 document.getElementById("closeUserModule").addEventListener("click",()=>document.getElementById("userModule").classList.remove("open"));
-document.getElementById("refreshUsers").addEventListener("click",()=>{loadUserList();});
+document.getElementById("refreshUsers").addEventListener("click",()=>{
+  const active=document.querySelector(".user-tab.active");
+  if(!active||active.dataset.userTab==="accounts")loadUserList();
+  else if(active.dataset.userTab==="teachers")loadGuruList();
+  else loadObserverList();
+});
 document.getElementById("toggleAdminKey").addEventListener("click",()=>{
   const input=document.getElementById("userAdminKey");
   const button=document.getElementById("toggleAdminKey");
@@ -389,6 +447,114 @@ document.getElementById("roleSelect").addEventListener("change",e=>{render(e.tar
 render("ADMIN_NASIONAL");
 
 // Koneksi baca data ringkasan dari Google Sheets melalui Apps Script.
+
+let guruRows = [];
+let observerRows = [];
+function activateUserTab(tab){
+  document.querySelectorAll(".user-tab").forEach(b=>b.classList.toggle("active",b.dataset.userTab===tab));
+  document.querySelectorAll(".user-tab-panel").forEach(p=>p.classList.remove("active"));
+  const panel=document.getElementById(tab==="accounts"?"userTabAccounts":tab==="teachers"?"userTabTeachers":"userTabObservers");
+  if(panel)panel.classList.add("active");
+}
+document.querySelectorAll(".user-tab").forEach(b=>b.addEventListener("click",()=>activateUserTab(b.dataset.userTab)));
+function jsonpAdmin(action){
+  const key=getUserAdminKey();
+  if(!key)return Promise.reject(new Error("Masukkan kunci admin terlebih dahulu."));
+  return new Promise((resolve,reject)=>{
+    const cb="simk_"+action+"_"+Date.now();
+    window[cb]=r=>{delete window[cb];const s=document.getElementById(cb);if(s)s.remove();if(r&&r.ok)resolve(Array.isArray(r.data)?r.data:[]);else reject(new Error(r&&r.message||"Gagal membaca data."));};
+    const s=document.createElement("script");s.id=cb;
+    s.src=SIMK_API_URL+"?action="+encodeURIComponent(action)+"&adminKey="+encodeURIComponent(key)+"&callback="+cb+"&_="+Date.now();
+    s.onerror=()=>{delete window[cb];s.remove();reject(new Error("Koneksi ke Apps Script gagal."));};
+    document.body.appendChild(s);
+    setTimeout(()=>{if(window[cb]){delete window[cb];s.remove();reject(new Error("Apps Script tidak merespons."));}},15000);
+  });
+}
+function renderGuruRows(){
+  const q=(document.getElementById("guruSearch").value||"").toLowerCase().trim();
+  const rows=guruRows.filter(x=>[x.guruId,x.nama,x.nip,x.nuptk,x.mapel,x.sekolahId].join(" ").toLowerCase().includes(q));
+  const body=document.getElementById("guruTableBody");
+  body.innerHTML=rows.length?rows.map(x=>`<tr><td>${escapeHtml(x.guruId)}</td><td>${escapeHtml(x.nama)}</td><td>${escapeHtml(x.nip||"—")}</td><td>${escapeHtml(x.nuptk||"—")}</td><td>${escapeHtml(x.mapel||"—")}</td><td>${escapeHtml(x.sekolahId||"—")}</td><td><span class="school-status ${x.aktif?"active":"inactive"}">${x.aktif?"Aktif":"Nonaktif"}</span></td><td><div class="school-actions"><button class="btn small secondary" data-guru-action="edit" data-id="${escapeHtml(x.guruId)}">Edit</button><button class="btn small ${x.aktif?"warning":"secondary"}" data-guru-action="toggle" data-id="${escapeHtml(x.guruId)}" data-active="${x.aktif?"1":"0"}">${x.aktif?"Nonaktifkan":"Aktifkan"}</button></div></td></tr>`).join(""):'<tr><td colspan="8" class="empty">Belum ada data guru yang cocok.</td></tr>';
+}
+function renderObserverRows(){
+  const q=(document.getElementById("observerSearch").value||"").toLowerCase().trim();
+  const rows=observerRows.filter(x=>[x.timId,x.sekolahId,x.userId,x.nama,x.jabatan].join(" ").toLowerCase().includes(q));
+  const body=document.getElementById("observerTableBody");
+  body.innerHTML=rows.length?rows.map(x=>`<tr><td>${escapeHtml(x.timId)}</td><td>${escapeHtml(x.sekolahId)}</td><td>${escapeHtml(x.userId)}</td><td>${escapeHtml(x.nama||"—")}</td><td>${escapeHtml(x.jabatan||"—")}</td><td><span class="school-status ${x.aktif?"active":"inactive"}">${x.aktif?"Aktif":"Nonaktif"}</span></td><td><div class="school-actions"><button class="btn small secondary" data-observer-action="edit" data-id="${escapeHtml(x.timId)}">Edit</button><button class="btn small ${x.aktif?"warning":"secondary"}" data-observer-action="toggle" data-id="${escapeHtml(x.timId)}" data-active="${x.aktif?"1":"0"}">${x.aktif?"Nonaktifkan":"Aktifkan"}</button></div></td></tr>`).join(""):'<tr><td colspan="7" class="empty">Belum ada anggota tim yang cocok.</td></tr>';
+}
+async function loadGuruList(){
+  const body=document.getElementById("guruTableBody");body.innerHTML='<tr><td colspan="8" class="empty">Memuat data guru...</td></tr>';
+  try{guruRows=await jsonpAdmin("guruList");renderGuruRows();document.getElementById("userInfo").textContent=guruRows.length+" data guru ditemukan.";}
+  catch(e){body.innerHTML='<tr><td colspan="8" class="empty">'+escapeHtml(e.message)+'</td></tr>';document.getElementById("userActionInfo").textContent=e.message;}
+}
+async function loadObserverList(){
+  const body=document.getElementById("observerTableBody");body.innerHTML='<tr><td colspan="7" class="empty">Memuat tim observasi...</td></tr>';
+  try{observerRows=await jsonpAdmin("observerList");renderObserverRows();document.getElementById("userInfo").textContent=observerRows.length+" anggota tim ditemukan.";}
+  catch(e){body.innerHTML='<tr><td colspan="7" class="empty">'+escapeHtml(e.message)+'</td></tr>';document.getElementById("userActionInfo").textContent=e.message;}
+}
+function openGuruForm(x){
+  x=x||{};document.getElementById("guruFormId").value=x.guruId||"";
+  document.getElementById("guruFormName").value=x.nama||"";
+  document.getElementById("guruFormSchool").value=x.sekolahId||"";
+  document.getElementById("guruFormNip").value=x.nip||"";
+  document.getElementById("guruFormNuptk").value=x.nuptk||"";
+  document.getElementById("guruFormMapel").value=x.mapel||"";
+  document.getElementById("guruFormRombel").value=x.rombel||"";
+  document.getElementById("guruModalTitle").textContent=x.guruId?"Edit Data Guru":"Tambah Data Guru";
+  document.getElementById("guruModalBackdrop").classList.add("open");
+}
+function closeGuruForm(){document.getElementById("guruModalBackdrop").classList.remove("open");}
+function openObserverForm(x){
+  x=x||{};document.getElementById("observerFormId").value=x.timId||"";
+  document.getElementById("observerFormSchool").value=x.sekolahId||"";
+  document.getElementById("observerFormUser").value=x.userId||"";
+  document.getElementById("observerFormRole").value=x.jabatan||"Anggota Tim";
+  document.getElementById("observerModalTitle").textContent=x.timId?"Edit Anggota Tim":"Tambah Anggota Tim";
+  document.getElementById("observerModalBackdrop").classList.add("open");
+}
+function closeObserverForm(){document.getElementById("observerModalBackdrop").classList.remove("open");}
+async function sendAdminMutation(payload,afterLoad){
+  const key=getUserAdminKey();if(!key){alert("Masukkan kunci admin terlebih dahulu.");return;}
+  payload.adminKey=key;const info=document.getElementById("userActionInfo");info.textContent="Menyimpan perubahan...";
+  try{
+    await fetch(SIMK_API_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:new URLSearchParams({payload:JSON.stringify(payload)})});
+    await new Promise(r=>setTimeout(r,1000));await afterLoad();
+    info.textContent="Data dimuat ulang dari Google Sheets. Periksa baris yang diperbarui.";
+  }catch(e){info.textContent="Gagal memuat ulang data: "+e.message;alert(e.message);}
+}
+document.getElementById("addGuruButton").addEventListener("click",()=>openGuruForm());
+document.getElementById("cancelGuruForm").addEventListener("click",closeGuruForm);
+document.getElementById("guruModalBackdrop").addEventListener("click",e=>{if(e.target.id==="guruModalBackdrop")closeGuruForm();});
+document.getElementById("guruForm").addEventListener("submit",async e=>{
+  e.preventDefault();const id=document.getElementById("guruFormId").value;
+  const guru={nama:document.getElementById("guruFormName").value.trim(),sekolahId:document.getElementById("guruFormSchool").value.trim(),nip:document.getElementById("guruFormNip").value.trim(),nuptk:document.getElementById("guruFormNuptk").value.trim(),mapel:document.getElementById("guruFormMapel").value.trim(),rombel:document.getElementById("guruFormRombel").value.trim()};
+  const b=document.getElementById("saveGuruButton");b.disabled=true;b.textContent="Menyimpan...";
+  await sendAdminMutation({action:id?"updateGuru":"addGuru",guruId:id,guru},loadGuruList);b.disabled=false;b.textContent="Simpan Data Guru";closeGuruForm();
+});
+document.getElementById("addObserverButton").addEventListener("click",()=>openObserverForm());
+document.getElementById("cancelObserverForm").addEventListener("click",closeObserverForm);
+document.getElementById("observerModalBackdrop").addEventListener("click",e=>{if(e.target.id==="observerModalBackdrop")closeObserverForm();});
+document.getElementById("observerForm").addEventListener("submit",async e=>{
+  e.preventDefault();const id=document.getElementById("observerFormId").value;
+  const observer={sekolahId:document.getElementById("observerFormSchool").value.trim(),userId:document.getElementById("observerFormUser").value.trim(),jabatan:document.getElementById("observerFormRole").value.trim()};
+  const b=document.getElementById("saveObserverButton");b.disabled=true;b.textContent="Menyimpan...";
+  await sendAdminMutation({action:id?"updateObserver":"addObserver",timId:id,observer},loadObserverList);b.disabled=false;b.textContent="Simpan Anggota";closeObserverForm();
+});
+document.getElementById("guruSearch").addEventListener("input",renderGuruRows);
+document.getElementById("observerSearch").addEventListener("input",renderObserverRows);
+document.getElementById("guruTableBody").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-guru-action]");if(!b)return;
+  const x=guruRows.find(r=>r.guruId===b.dataset.id);if(!x)return;
+  if(b.dataset.guruAction==="edit")openGuruForm(x);
+  else sendAdminMutation({action:"toggleGuru",guruId:x.guruId,aktif:b.dataset.active!=="1"},loadGuruList);
+});
+document.getElementById("observerTableBody").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-observer-action]");if(!b)return;
+  const x=observerRows.find(r=>r.timId===b.dataset.id);if(!x)return;
+  if(b.dataset.observerAction==="edit")openObserverForm(x);
+  else sendAdminMutation({action:"toggleObserver",timId:x.timId,aktif:b.dataset.active!=="1"},loadObserverList);
+});
+
 const SIMK_API_URL = "https://script.google.com/macros/s/AKfycbxz-I5uc2fY5sNsGBcq8kw7df2bYwbvZm6O01PGdNd_Fx4FgUXFW7I2dZc1kGYTmvXQoA/exec";
 
 function setConnectionStatus(message, state) {
