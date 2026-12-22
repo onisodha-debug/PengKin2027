@@ -288,71 +288,57 @@ async function sendUserMutation(payload,message){
   payload.adminKey=key;
   const info=document.getElementById("userActionInfo");
   info.textContent="Mengirim perubahan ke Google Sheets...";
-  const requestId="MUT_"+Date.now()+"_"+Math.random().toString(36).slice(2,9);
-  const postPayload={...payload,requestId};
   try{
+    // Apps Script dijalankan melalui POST. Karena GitHub Pages dan Apps Script
+    // berbeda origin, respons POST tidak dibaca langsung; hasil diverifikasi
+    // dengan membaca ulang sheet USERS melalui JSONP.
     await fetch(SIMK_API_URL,{
       method:"POST",
       mode:"no-cors",
       headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},
-      body:new URLSearchParams({payload:JSON.stringify(postPayload),requestId})
+      body:new URLSearchParams({payload:JSON.stringify(payload)})
     });
 
-    info.textContent="Menunggu konfirmasi penyimpanan dari Apps Script...";
-    const result=await pollMutationStatus(requestId,key,20000);
-    if(!result.ok){
-      info.textContent="Gagal menyimpan: "+(result.message||"Apps Script menolak perubahan.");
-      alert("Gagal menyimpan perubahan: "+(result.message||"Periksa data dan kunci admin."));
-      return false;
-    }
-    const refreshed=await loadUserList();
+    info.textContent="Memeriksa hasil penyimpanan di Google Sheets...";
+    let refreshed=null;
     let verified=false;
-    if(payload.action==="toggleUser"){
-      const u=refreshed.find(x=>x.userId===payload.userId);
-      verified=!!u&&u.aktif===(payload.aktif===true);
-    }else{
-      const u=refreshed.find(x=>x.email.toLowerCase()===payload.user.email.toLowerCase());
-      verified=!!u&&u.nama===payload.user.nama&&u.role===payload.user.role&&
-        (u.sekolahId||"")===(payload.user.sekolahId||"")&&
-        (u.guruId||"")===(payload.user.guruId||"");
+    for(let attempt=0;attempt<5;attempt++){
+      await new Promise(resolve=>setTimeout(resolve,900));
+      refreshed=await loadUserList();
+      if(payload.action==="toggleUser"){
+        const u=refreshed.find(x=>String(x.userId)===String(payload.userId));
+        verified=!!u && u.aktif===(payload.aktif===true);
+      }else if(payload.action==="updateUser"){
+        const u=refreshed.find(x=>String(x.userId)===String(payload.userId));
+        verified=!!u &&
+          String(u.nama||"").trim()===String(payload.user.nama||"").trim() &&
+          String(u.email||"").trim().toLowerCase()===String(payload.user.email||"").trim().toLowerCase() &&
+          String(u.role||"").trim()===String(payload.user.role||"").trim() &&
+          String(u.sekolahId||"").trim()===String(payload.user.sekolahId||"").trim() &&
+          String(u.guruId||"").trim()===String(payload.user.guruId||"").trim();
+      }else{
+        const u=refreshed.find(x=>String(x.email||"").trim().toLowerCase()===String(payload.user.email||"").trim().toLowerCase());
+        verified=!!u &&
+          String(u.nama||"").trim()===String(payload.user.nama||"").trim() &&
+          String(u.role||"").trim()===String(payload.user.role||"").trim() &&
+          String(u.sekolahId||"").trim()===String(payload.user.sekolahId||"").trim() &&
+          String(u.guruId||"").trim()===String(payload.user.guruId||"").trim();
+      }
+      if(verified)break;
     }
-    info.textContent=verified?message+" Perubahan sudah diverifikasi dari Google Sheets.":"Server menerima permintaan, tetapi data hasil pembacaan belum cocok. Muat ulang dan periksa data.";
-    if(verified)loadDashboardSummary();
-    return verified;
+    if(verified){
+      info.textContent=message+" Perubahan sudah terbaca kembali dari Google Sheets.";
+      loadDashboardSummary();
+      return true;
+    }
+    info.textContent="Perubahan belum terlihat pada pembacaan ulang. Periksa Google Sheets sebelum mencoba lagi.";
+    alert("Data belum dapat diverifikasi dari Google Sheets. Jika perubahan sudah terlihat di sheet USERS, jangan simpan ulang; muat ulang daftar pengguna.");
+    return false;
   }catch(e){
-    info.textContent="Proses belum dapat dikonfirmasi: "+e.message;
-    alert("Perubahan belum dapat dikonfirmasi. Periksa status di Google Sheets sebelum mencoba menyimpan ulang.");
+    info.textContent="Gagal memeriksa hasil penyimpanan: "+e.message;
+    alert("Tidak dapat membaca ulang Google Sheets: "+e.message);
     return false;
   }
-}
-function pollMutationStatus(requestId,key,timeoutMs){
-  return new Promise((resolve,reject)=>{
-    const started=Date.now();
-    const poll=()=>{
-      const cb="simkMutationStatusCallback";
-      delete window[cb];
-      const old=document.getElementById("simkMutationStatusScript");if(old)old.remove();
-      let settled=false;
-      window[cb]=response=>{
-        if(settled)return;settled=true;delete window[cb];
-        const script=document.getElementById("simkMutationStatusScript");if(script)script.remove();
-        if(response&&!response.pending){resolve(response);return;}
-        if(Date.now()-started>=timeoutMs){reject(new Error("Batas waktu menunggu konfirmasi Apps Script terlampaui."));return;}
-        window.setTimeout(poll,700);
-      };
-      const script=document.createElement("script");
-      script.id="simkMutationStatusScript";
-      script.src=SIMK_API_URL+"?action=mutationStatus&requestId="+encodeURIComponent(requestId)+
-        "&adminKey="+encodeURIComponent(key)+"&callback="+cb+"&_="+Date.now();
-      script.onerror=()=>{
-        if(settled)return;settled=true;delete window[cb];script.remove();
-        if(Date.now()-started>=timeoutMs)reject(new Error("Tidak dapat membaca status penyimpanan."));
-        else window.setTimeout(poll,1000);
-      };
-      document.body.appendChild(script);
-    };
-    poll();
-  });
 }
 async function saveUserForm(e){
   e.preventDefault();
