@@ -396,10 +396,14 @@ th{font-size:11.5px;color:var(--muted);font-weight:700;text-transform:uppercase;
 
         <div class="glass">
           <h3 style="margin:0 0 6px">4. Unggah Dokumentasi Foto / Video</h3>
-          <p style="margin:0 0 12px;font-size:12.5px;color:var(--muted)">Unggah foto atau video kegiatan pembelajaran sebagai bukti pendukung observasi.</p>
+          <p style="margin:0 0 10px;font-size:12.5px;color:var(--muted)">Foto otomatis dikompres agar cepat terunggah. Untuk <strong>video ukuran besar</strong>, tempel link Google Drive / YouTube di bawah.</p>
           <div class="field"><input id="guruEvidenceInput" type="file" accept="image/*,video/*"></div>
-          <button class="btn success" id="uploadEvidenceBtn" type="button">📷 Unggah Foto / Video</button>
-          <div id="guruEvidenceList" style="margin-top:10px;font-size:12.5px;color:var(--muted)"></div>
+          <button class="btn success sm" id="uploadEvidenceBtn" type="button">📷 Unggah Foto / Video Ringan</button>
+          <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+          <div class="field" style="margin-bottom:8px"><label for="guruVideoLinkTitle">Judul Video (opsional)</label><input id="guruVideoLinkTitle" placeholder="Contoh: Video Observasi Kelas VIII-A"></div>
+          <div class="field" style="margin-bottom:8px"><label for="guruVideoLinkUrl">Link Video Google Drive / YouTube</label><input id="guruVideoLinkUrl" type="url" placeholder="https://drive.google.com/... atau https://youtu.be/..."></div>
+          <button class="btn secondary sm" id="saveVideoLinkBtn" type="button">🔗 Simpan Link Video</button>
+          <div id="guruEvidenceList" style="margin-top:12px;font-size:12.5px;color:var(--muted)"></div>
         </div>
       </div>
     </section>
@@ -415,6 +419,7 @@ th{font-size:11.5px;color:var(--muted);font-weight:700;text-transform:uppercase;
       <div id="ksTabTeachers">
         <div class="toolbar">
           <input class="search-input" id="ksSearch" type="search" placeholder="Cari nama guru atau mata pelajaran...">
+          <button class="btn secondary" id="ksPrintRecapBtn" type="button">🖨 Cetak Rekap 1 Sekolah</button>
           <button class="btn secondary" id="ksRefreshBtn" type="button">↻ Muat Ulang Daftar Guru</button>
         </div>
         <div style="font-size:12.5px;color:var(--muted);margin-bottom:14px">
@@ -482,7 +487,7 @@ th{font-size:11.5px;color:var(--muted);font-weight:700;text-transform:uppercase;
             <h2 id="supDetailTitle" style="margin:0;font-size:20px;font-weight:800">Nama Sekolah</h2>
             <p id="supDetailMeta" style="margin:2px 0 0;font-size:12.5px;color:var(--muted)"></p>
           </div>
-          <button class="btn secondary sm" id="supDetailCloseBtn" type="button">← Tutup Detail</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="supPrintRecapBtn" type="button">🖨 Cetak Rekap Sekolah</button><button class="btn secondary sm" id="supDetailCloseBtn" type="button">← Tutup Detail</button></div>
         </div>
         <div style="font-size:12px;color:var(--muted);margin-bottom:12px">
           <span class="badge">Biru = Sudah memulai (klik untuk lihat laporan)</span>
@@ -702,6 +707,60 @@ function readFileBase64(file){
     r.readAsDataURL(file);
   });
 }
+
+async function compressImageIfNeeded(file){
+  if(!file||!file.type||!file.type.startsWith("image/"))return {base64:await readFileBase64(file),mimeType:file.type||"application/octet-stream",name:file.name};
+  return new Promise(resolve=>{
+    const img=new Image();
+    const url=URL.createObjectURL(file);
+    img.onload=()=>{
+      URL.revokeObjectURL(url);
+      const maxDim=1280;
+      let w=img.width,h=img.height;
+      if(w>maxDim||h>maxDim){const r=Math.min(maxDim/w,maxDim/h);w=Math.round(w*r);h=Math.round(h*r);}
+      const canvas=document.createElement("canvas");
+      canvas.width=w;canvas.height=h;
+      canvas.getContext("2d").drawImage(img,0,0,w,h);
+      const dataUrl=canvas.toDataURL("image/jpeg",0.78);
+      resolve({base64:dataUrl.split(",")[1],mimeType:"image/jpeg",name:file.name.replace(/\.[^.]+$/,".jpg")});
+    };
+    img.onerror=async()=>{URL.revokeObjectURL(url);resolve({base64:await readFileBase64(file),mimeType:file.type,name:file.name});};
+    img.src=url;
+  });
+}
+
+function printSchoolRecapReport(schoolName,npsn,ksName,pengName,teachers){
+  const rows=(teachers||[]).map((t,i)=>`<tr>
+    <td style="text-align:center">${i+1}</td>
+    <td>${esc(t.nama)}<br><small style="color:#475569">NIP. ${esc(t.nip||"—")}</small></td>
+    <td>${esc(t.mapel||"—")} / ${esc(t.kelas||"—")}</td>
+    <td>${esc(t.indikatorKode?t.indikatorKode+" "+t.indikatorNama:"Belum memilih")}</td>
+    <td style="text-align:center">${t.hasRpp?"✓":"—"}</td>
+    <td style="text-align:center">${t.hasPra?"✓":"—"}</td>
+    <td style="text-align:center">${t.hasObs?"✓":"—"}</td>
+    <td style="text-align:center">${t.hasPasca?"✓":"—"}</td>
+    <td>${esc(t.statusLabel)}</td>
+  </tr>`).join("")||'<tr><td colspan="9" style="text-align:center">Belum ada data guru.</td></tr>';
+  const selesai=(teachers||[]).filter(t=>t.selesaiSemua).length;
+  const mulai=(teachers||[]).filter(t=>t.sudahMulai).length;
+  const html=`
+    <div style="text-align:center;border-bottom:3px double #0f172a;padding-bottom:12px;margin-bottom:18px">
+      <div style="font-family:system-ui,sans-serif;font-size:11pt;letter-spacing:.1em;color:#1d4ed8;font-weight:800">KI DEMANG · KECAMATAN KADEMANGAN</div>
+      <h2 style="margin:6px 0 3px;font-size:16pt">REKAPITULASI OBSERVASI DAN SUPERVISI PEMBELAJARAN</h2>
+      <div style="font-family:system-ui,sans-serif;font-size:11pt;color:#334155">${esc(schoolName)} (NPSN: ${esc(npsn||"—")})</div>
+    </div>
+    <p>Total Guru Aktif: <strong>${teachers.length}</strong> orang &nbsp;|&nbsp; Sudah Memulai: <strong>${mulai}</strong> orang &nbsp;|&nbsp; Selesai Penuh: <strong>${selesai}</strong> orang.</p>
+    <table>
+      <thead><tr><th>No</th><th>Nama Guru & NIP</th><th>Mapel / Kelas</th><th>Indikator Pilihan</th><th>RPP</th><th>Pra</th><th>Obs</th><th>Pasca</th><th>Status</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="sign-grid">
+      <div>Mengetahui,<br>Pengawas Sekolah<div class="sign-space"></div><strong>${esc(pengName||"Pengawas Sekolah")}</strong></div>
+      <div>Kademangan, ${esc(formatDateIndo(new Date().toISOString()))}<br>Kepala Sekolah<div class="sign-space"></div><strong>${esc(ksName||"Kepala Sekolah")}</strong></div>
+    </div>`;
+  printReportWindow(html,"Rekap "+schoolName);
+}
+
 function setStatusBadge(text,cls=""){
   const el=document.getElementById("statusBadge");
   el.textContent=text;
@@ -746,6 +805,7 @@ document.getElementById("loginForm").addEventListener("submit",async e=>{
     if(!res.ok)throw new Error(res.message||"Login gagal.");
     STATE.token=res.token;
     STATE.user=res.user;
+    sessionStorage.setItem("KIDEMANG_TOKEN",res.token);
     if(res.requirePasswordChange){
       document.getElementById("loginForm").style.display="none";
       document.getElementById("changePasswordForm").style.display="block";
@@ -775,6 +835,7 @@ document.getElementById("changePasswordForm").addEventListener("submit",async e=
 
 document.getElementById("logoutBtn").addEventListener("click",async()=>{
   try{await postApi({action:"logout"});}catch(ignore){}
+  sessionStorage.removeItem("KIDEMANG_TOKEN");
   STATE.token="";STATE.user=null;STATE.activeWorkflow=null;
   document.getElementById("dualModeBar").style.display="none";
   document.getElementById("appShell").style.display="none";
@@ -982,14 +1043,29 @@ document.getElementById("uploadEvidenceBtn").addEventListener("click",async()=>{
   if(!f)return toast("Pilih foto atau video terlebih dahulu.","err");
   const btn=document.getElementById("uploadEvidenceBtn");btn.disabled=true;btn.textContent="Mengunggah...";
   try{
-    const base64=await readFileBase64(f);
-    const res=await postApi({action:"uploadEvidence",fileName:f.name,mimeType:f.type||"image/jpeg",base64});
+    const comp=await compressImageIfNeeded(f);
+    const res=await postApi({action:"uploadEvidence",fileName:comp.name,mimeType:comp.mimeType,base64:comp.base64});
     if(!res.ok)throw new Error(res.message);
     toast("Dokumentasi foto/video berhasil diunggah!");
     document.getElementById("guruEvidenceInput").value="";
     await loadGuruDashboard();await refreshSummary();
   }catch(e){toast(e.message,"err");}
-  finally{btn.disabled=false;btn.textContent="📷 Unggah Foto / Video";}
+  finally{btn.disabled=false;btn.textContent="📷 Unggah Foto / Video Ringan";}
+});
+document.getElementById("saveVideoLinkBtn").addEventListener("click",async()=>{
+  const url=document.getElementById("guruVideoLinkUrl").value.trim();
+  const title=document.getElementById("guruVideoLinkTitle").value.trim()||"Link Video Dokumentasi";
+  if(!/^https?:\/\//i.test(url))return toast("Masukkan link yang valid (diawali https://).","err");
+  const btn=document.getElementById("saveVideoLinkBtn");btn.disabled=true;
+  try{
+    const res=await postApi({action:"addEvidenceLink",url,title});
+    if(!res.ok)throw new Error(res.message);
+    toast("Link video dokumentasi tersimpan!");
+    document.getElementById("guruVideoLinkUrl").value="";
+    document.getElementById("guruVideoLinkTitle").value="";
+    await loadGuruDashboard();await refreshSummary();
+  }catch(e){toast(e.message,"err");}
+  finally{btn.disabled=false;}
 });
 
 
@@ -1138,6 +1214,11 @@ function renderKsTeacherGrid(){
 }
 document.getElementById("ksSearch").addEventListener("input",renderKsTeacherGrid);
 document.getElementById("ksRefreshBtn").addEventListener("click",async()=>{await loadKsDashboard();await refreshSummary();toast("Daftar guru diperbarui.");});
+document.getElementById("ksPrintRecapBtn").addEventListener("click",()=>{
+  if(!STATE.teachers.length)return toast("Belum ada data guru untuk dicetak.","err");
+  const schName=STATE.teachers[0].namaSekolah||"Sekolah";
+  printSchoolRecapReport(schName,"—",STATE.user?.nama||"Kepala Sekolah","Pengawas Sekolah",STATE.teachers);
+});
 document.getElementById("wsCloseBtn").addEventListener("click",()=>document.getElementById("ksWorkspace").style.display="none");
 
 async function openKsWorkspace(guruId){
@@ -1406,8 +1487,8 @@ function buildNarrativeReportHtml(wf,indObj){
     <p>Pelaksanaan siklus observasi kinerja pembelajaran ini diharapkan menjadi pijakan nyata bagi pengembangan kompetensi berkelanjutan ${esc(g.nama)} di ${esc(s.namaSekolah)}. Melalui sinergi antara refleksi guru, pendampingan Kepala Sekolah, dan pemantauan Pengawas Sekolah, mutu pembelajaran di Kecamatan Kademangan dapat terus meningkat secara terukur dan berkesinambungan.</p>
 
     <div class="sign-grid">
-      <div>Mengetahui,<br>Pengawas Sekolah<div class="sign-space"></div><strong>${esc(pengName)}</strong></div>
-      <div>Kademangan, ${esc(formatDateIndo(new Date().toISOString()))}<br>Kepala Sekolah<div class="sign-space"></div><strong>${esc(ksName)}</strong></div>
+      <div>Mengetahui,<br>Pengawas Sekolah<div class="sign-space"></div><strong>${esc(pengName)}</strong><br><small>NIP. ${esc((wf.pengawas&&wf.pengawas.nip)||"—")}</small></div>
+      <div>Kademangan, ${esc(formatDateIndo(new Date().toISOString()))}<br>Kepala Sekolah<div class="sign-space"></div><strong>${esc(ksName)}</strong><br><small>NIP. ${esc((wf.ks&&wf.ks.nip)||"—")}</small></div>
     </div>`;
 }
 
@@ -1457,6 +1538,7 @@ async function loadSupervisorDashboard(){
 
 function openSupSchoolDetail(sekolahId){
   if(!SUP_CACHE)return;
+  SUP_ACTIVE_SCHOOL_ID=sekolahId;
   const s=SUP_CACHE.perSchool.find(x=>x.sekolahId===sekolahId);
   if(!s)return;
   const teachers=SUP_CACHE.teachers.filter(t=>t.sekolahId===sekolahId);
@@ -1498,6 +1580,14 @@ function openSupSchoolDetail(sekolahId){
 }
 
 document.getElementById("supDetailCloseBtn").addEventListener("click",()=>document.getElementById("supSchoolDetail").style.display="none");
+let SUP_ACTIVE_SCHOOL_ID="";
+document.getElementById("supPrintRecapBtn").addEventListener("click",()=>{
+  if(!SUP_CACHE||!SUP_ACTIVE_SCHOOL_ID)return;
+  const s=SUP_CACHE.perSchool.find(x=>x.sekolahId===SUP_ACTIVE_SCHOOL_ID);
+  if(!s)return;
+  const list=SUP_CACHE.teachers.filter(t=>t.sekolahId===s.sekolahId);
+  printSchoolRecapReport(s.namaSekolah,s.npsn,s.namaKs,STATE.user?.nama||"Pengawas Sekolah",list);
+});
 document.getElementById("supRefreshBtn").addEventListener("click",async()=>{document.getElementById("supSchoolDetail").style.display="none";await loadSupervisorDashboard();await refreshSummary();toast("Data pengawasan diperbarui.");});
 document.getElementById("closeReportModalBtn").addEventListener("click",()=>document.getElementById("reportModalBg").classList.remove("open"));
 document.getElementById("modalPrintReportBtn").addEventListener("click",()=>printReportWindow(STATE.lastReportHtml,"Laporan Observasi"));
@@ -1524,21 +1614,40 @@ function renderAdminTab(){
   const tab=STATE.adminTab;
 
   if(tab==="schools"){
+    const pengList=d.users.filter(u=>u.role==="PENGAWAS"&&u.aktif);
+    const pengOpts=(sel)=>`<option value="">— Belum ditetapkan —</option>`+pengList.map(p=>`<option value="${esc(p.userId)}" ${p.userId===sel?"selected":""}>${esc(p.nama)}</option>`).join("");
+    const pengNameOf=(pid)=>{const p=d.users.find(u=>u.userId===pid);return p?p.nama:"—";};
     body.innerHTML=`<div class="toolbar"><span style="color:var(--muted);font-size:13px">${d.schools.length} sekolah terdaftar</span><button class="btn sm" id="admAddSchool">＋ Tambah Sekolah</button></div>
-    <div class="table-wrap"><table><thead><tr><th>ID</th><th>Nama Sekolah</th><th>NPSN</th><th>Jenjang</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
-    ${d.schools.map(s=>`<tr><td>${esc(s.sekolahId)}</td><td><strong>${esc(s.namaSekolah)}</strong></td><td>${esc(s.npsn)}</td><td>${esc(s.jenjang)}</td><td><span class="badge ${s.aktif?"green":"red"}">${s.aktif?"Aktif":"Nonaktif"}</span></td><td><button class="btn secondary sm" data-adm-toggle-school="${esc(s.sekolahId)}" data-next="${!s.aktif}">${s.aktif?"Nonaktifkan":"Aktifkan"}</button></td></tr>`).join("")}
+    <div class="table-wrap"><table><thead><tr><th>ID</th><th>Nama Sekolah</th><th>NPSN</th><th>Pengawas Pembina</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
+    ${d.schools.map(s=>`<tr><td>${esc(s.sekolahId)}</td><td><strong>${esc(s.namaSekolah)}</strong><br><small style="color:var(--muted)">${esc(s.jenjang)}</small></td><td>${esc(s.npsn)}</td><td>${esc(pengNameOf(s.pengawasUserId))}</td><td><span class="badge ${s.aktif?"green":"red"}">${s.aktif?"Aktif":"Nonaktif"}</span></td><td><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn secondary sm" data-adm-edit-school="${esc(s.sekolahId)}">Edit</button><button class="btn secondary sm" data-adm-toggle-school="${esc(s.sekolahId)}" data-next="${!s.aktif}">${s.aktif?"Nonaktifkan":"Aktifkan"}</button></div></td></tr>`).join("")}
     </tbody></table></div>`;
     document.getElementById("admAddSchool").onclick=()=>openAdminModal("Tambah Sekolah",`
       <div class="form-grid">
         <div class="field"><label>NPSN (8 angka)</label><input name="npsn" maxlength="8" required></div>
         <div class="field"><label>Jenjang</label><select name="jenjang"><option>SD</option><option>SMP</option><option>SMA</option><option>TK</option></select></div>
         <div class="field full"><label>Nama Sekolah</label><input name="namaSekolah" required></div>
+        <div class="field full"><label>Pengawas Pembina</label><select name="pengawasUserId">${pengOpts("")}</select></div>
         <div class="field"><label>Kecamatan</label><input name="kecamatan" value="Kademangan"></div>
         <div class="field"><label>Kabupaten/Kota</label><input name="kabupatenKota" value="Kabupaten Blitar"></div>
       </div>`,async data=>{
         const r=await postApi({action:"addSchool",school:data});
         if(!r.ok)throw new Error(r.message);
       });
+    body.querySelectorAll("[data-adm-edit-school]").forEach(b=>b.onclick=()=>{
+      const s=d.schools.find(x=>x.sekolahId===b.dataset.admEditSchool);
+      openAdminModal("Edit Sekolah: "+s.namaSekolah,`
+        <div class="form-grid">
+          <div class="field"><label>NPSN (8 angka)</label><input name="npsn" maxlength="8" value="${esc(s.npsn||"")}" required></div>
+          <div class="field"><label>Jenjang</label><select name="jenjang">${["SD","SMP","SMA","TK"].map(j=>`<option ${j===s.jenjang?"selected":""}>${j}</option>`).join("")}</select></div>
+          <div class="field full"><label>Nama Sekolah</label><input name="namaSekolah" value="${esc(s.namaSekolah||"")}" required></div>
+          <div class="field full"><label>Pengawas Pembina</label><select name="pengawasUserId">${pengOpts(s.pengawasUserId||"")}</select></div>
+          <div class="field"><label>Kecamatan</label><input name="kecamatan" value="${esc(s.kecamatan||"Kademangan")}"></div>
+          <div class="field"><label>Kabupaten/Kota</label><input name="kabupatenKota" value="${esc(s.kabupatenKota||"Kabupaten Blitar")}"></div>
+        </div>`,async data=>{
+          const r=await postApi({action:"updateSchool",schoolId:s.sekolahId,school:data});
+          if(!r.ok)throw new Error(r.message);
+        });
+    });
     body.querySelectorAll("[data-adm-toggle-school]").forEach(b=>b.onclick=async()=>{
       const r=await postApi({action:"toggleSchool",schoolId:b.dataset.admToggleSchool,aktif:b.dataset.next==="true"});
       if(!r.ok)return toast(r.message,"err");toast("Status sekolah diperbarui.");await loadAdminDashboard();
@@ -1547,7 +1656,7 @@ function renderAdminTab(){
   else if(tab==="users"){
     body.innerHTML=`<div class="toolbar"><span style="color:var(--muted);font-size:13px">${d.users.length} pengguna terdaftar</span><button class="btn sm" id="admAddUser">＋ Tambah Pengguna</button></div>
     <div class="table-wrap"><table><thead><tr><th>ID</th><th>Nama</th><th>NIP</th><th>Peran</th><th>Sekolah</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
-    ${d.users.map(u=>`<tr><td>${esc(u.userId)}</td><td><strong>${esc(u.nama)}</strong><br><small style="color:var(--muted)">${esc(u.email||"")}</small></td><td>${esc(u.nip||"—")}</td><td><span class="badge">${esc(u.role)}</span></td><td>${esc(u.sekolahId||"—")}</td><td><span class="badge ${u.aktif?"green":"red"}">${u.aktif?"Aktif":"Nonaktif"}</span></td><td><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn warning sm" data-adm-reset-pw="${esc(u.userId)}" data-nama="${esc(u.nama)}">Reset PW</button><button class="btn secondary sm" data-adm-toggle-user="${esc(u.userId)}" data-next="${!u.aktif}">${u.aktif?"Nonaktifkan":"Aktifkan"}</button></div></td></tr>`).join("")}
+    ${d.users.map(u=>`<tr><td>${esc(u.userId)}</td><td><strong>${esc(u.nama)}</strong><br><small style="color:var(--muted)">${esc(u.email||"")}</small></td><td>${esc(u.nip||"—")}</td><td><span class="badge">${esc(u.role)}</span></td><td>${esc(u.sekolahId||"—")}</td><td><span class="badge ${u.aktif?"green":"red"}">${u.aktif?"Aktif":"Nonaktif"}</span></td><td><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn secondary sm" data-adm-edit-user="${esc(u.userId)}">Edit</button><button class="btn warning sm" data-adm-reset-pw="${esc(u.userId)}" data-nama="${esc(u.nama)}">Reset PW</button><button class="btn secondary sm" data-adm-toggle-user="${esc(u.userId)}" data-next="${!u.aktif}">${u.aktif?"Nonaktifkan":"Aktifkan"}</button></div></td></tr>`).join("")}
     </tbody></table></div>`;
     document.getElementById("admAddUser").onclick=()=>openAdminModal("Tambah Pengguna",`
       <div class="form-grid">
@@ -1563,6 +1672,20 @@ function renderAdminTab(){
     body.querySelectorAll("[data-adm-toggle-user]").forEach(b=>b.onclick=async()=>{
       const r=await postApi({action:"toggleUser",userId:b.dataset.admToggleUser,aktif:b.dataset.next==="true"});
       if(!r.ok)return toast(r.message,"err");toast("Status pengguna diperbarui.");await loadAdminDashboard();
+    });
+    body.querySelectorAll("[data-adm-edit-user]").forEach(b=>b.onclick=()=>{
+      const u=d.users.find(x=>x.userId===b.dataset.admEditUser);
+      openAdminModal("Edit Pengguna: "+u.nama,`
+        <div class="form-grid">
+          <div class="field"><label>Nama Lengkap</label><input name="nama" value="${esc(u.nama||"")}" required></div>
+          <div class="field"><label>NIP</label><input name="nip" inputmode="numeric" value="${esc(u.nip||"")}" required></div>
+          <div class="field"><label>Email (opsional)</label><input name="email" type="email" value="${esc(u.email||"")}"></div>
+          <div class="field"><label>Peran</label><select name="role">${["GURU","KS","PENGAWAS","ADMIN"].map(r=>`<option value="${r}" ${r===u.role?"selected":""}>${r}</option>`).join("")}</select></div>
+          <div class="field full"><label>Sekolah</label><select name="sekolahId"><option value="">— Tanpa sekolah (Admin/Pengawas) —</option>${d.schools.map(s=>`<option value="${esc(s.sekolahId)}" ${s.sekolahId===u.sekolahId?"selected":""}>${esc(s.sekolahId)} — ${esc(s.namaSekolah)}</option>`).join("")}</select></div>
+        </div>`,async data=>{
+          const r=await postApi({action:"updateUser",userId:u.userId,user:data});
+          if(!r.ok)throw new Error(r.message);
+        });
     });
     body.querySelectorAll("[data-adm-reset-pw]").forEach(b=>b.onclick=async()=>{
       if(!confirm("Reset password untuk "+b.dataset.nama+" ke default (admin)? Pengguna wajib mengganti password saat login berikutnya."))return;
@@ -1629,6 +1752,21 @@ function openAdminModal(title,fieldsHtml,onSubmit){
     }catch(err){toast(err.message,"err");}
   };
 }
+
+// Pemulihan sesi otomatis saat halaman di-refresh (F5), terhapus saat tab ditutup / Logout.
+(async function restoreSession(){
+  const saved=sessionStorage.getItem("KIDEMANG_TOKEN");
+  if(!saved)return;
+  STATE.token=saved;
+  try{
+    const user=await jsonp("me");
+    STATE.user=user;
+    await enterApp();
+  }catch(ignore){
+    sessionStorage.removeItem("KIDEMANG_TOKEN");
+    STATE.token="";
+  }
+})();
 </script>
 </body>
 </html>
