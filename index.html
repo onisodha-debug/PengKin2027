@@ -63,8 +63,19 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
 .user-tab-panel.active{display:block}
 .user-tab:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
 </style>
-<style>#ksReportModule .report-outline{background:#fff;border:1px solid #d9e2ef;border-radius:10px;padding:22px;line-height:1.6;color:#172033}#ksReportModule .report-outline h3{color:#123d76;margin:22px 0 10px}#ksReportModule .report-outline h4{color:#234f86;margin:16px 0 6px}#ksReportModule .report-outline p{text-align:justify}.workflow-list{display:grid;gap:8px}.workflow-teacher{display:flex;justify-content:space-between;align-items:center;padding:13px;border:1px solid var(--line);border-radius:10px;background:#fff;gap:12px}.workflow-card{border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0;background:#fff}.workflow-card h3{margin:0 0 10px;color:#17447d}.workflow-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.workflow-grid button{text-align:left;padding:14px;border:1px solid var(--line);border-radius:10px;background:#f8fbff;cursor:pointer;color:var(--ink);font:inherit}.workflow-grid button:hover{border-color:#2563eb;background:#eff6ff}.workflow-detail textarea,.workflow-detail select,.workflow-detail input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit}.workflow-detail label{display:block;font-size:12px;font-weight:650;margin:10px 0 5px}.workflow-detail .phase{border-left:3px solid #2563eb;padding:10px 12px;margin:10px 0;background:#f8fbff}.indicator-row{padding:8px;border-bottom:1px solid var(--line)}@media(max-width:650px){.workflow-grid{grid-template-columns:1fr}}</style></head>
+<style>#ksReportModule .report-outline{background:#fff;border:1px solid #d9e2ef;border-radius:10px;padding:22px;line-height:1.6;color:#172033}#ksReportModule .report-outline h3{color:#123d76;margin:22px 0 10px}#ksReportModule .report-outline h4{color:#234f86;margin:16px 0 6px}#ksReportModule .report-outline p{text-align:justify}.workflow-list{display:grid;gap:8px}.workflow-teacher{display:flex;justify-content:space-between;align-items:center;padding:13px;border:1px solid var(--line);border-radius:10px;background:#fff;gap:12px}.workflow-card{border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0;background:#fff}.workflow-card h3{margin:0 0 10px;color:#17447d}.workflow-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.workflow-grid button{text-align:left;padding:14px;border:1px solid var(--line);border-radius:10px;background:#f8fbff;cursor:pointer;color:var(--ink);font:inherit}.workflow-grid button:hover{border-color:#2563eb;background:#eff6ff}.workflow-detail textarea,.workflow-detail select,.workflow-detail input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit}.workflow-detail label{display:block;font-size:12px;font-weight:650;margin:10px 0 5px}.workflow-detail .phase{border-left:3px solid #2563eb;padding:10px 12px;margin:10px 0;background:#f8fbff}.indicator-row{padding:8px;border-bottom:1px solid var(--line)}@media(max-width:650px){.workflow-grid{grid-template-columns:1fr}}
+#authGate{position:fixed;inset:0;background:#f4f7fb;z-index:9999;display:grid;place-items:center;padding:18px}
+.auth-card{width:min(420px,100%);background:#fff;border:1px solid #dbe3ee;border-radius:16px;padding:26px;box-shadow:0 18px 55px rgba(15,35,65,.12)}
+.auth-card h2{margin:0 0 6px;color:#16365c}.auth-card p{margin:0 0 18px;color:#64748b;font-size:13px}
+.auth-card label{display:block;font-size:12px;font-weight:700;margin:12px 0 5px}.auth-card input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit}
+.auth-card button{width:100%;margin-top:16px;padding:12px;border:0;border-radius:9px;background:#2563eb;color:white;font-weight:700;cursor:pointer}
+.auth-error{color:#b91c1c;font-size:13px;margin-top:12px;min-height:18px}
+#appShell{display:none}#roleSelect{display:none!important}.rolebox label{display:none!important}
+</style></head>
 <body>
+<div id="authGate"><form class="auth-card" id="loginForm"><h2>Masuk SIMKinerja Guru</h2><p>Gunakan NIP yang terdaftar pada akun Anda.</p><label for="loginNip">NIP</label><input id="loginNip" inputmode="numeric" autocomplete="username" required><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required><button type="submit">Masuk</button><div class="auth-error" id="authError"></div></form>
+<form class="auth-card" id="changePasswordForm" style="display:none"><h2>Ganti Password</h2><p>Password awal harus diganti sebelum masuk ke dashboard.</p><label for="oldPassword">Password saat ini</label><input id="oldPassword" type="password" required><label for="newPassword">Password baru (minimal 8 karakter)</label><input id="newPassword" type="password" minlength="8" required><label for="confirmPassword">Ulangi password baru</label><input id="confirmPassword" type="password" minlength="8" required><button type="submit">Simpan Password Baru</button><div class="auth-error" id="changePasswordError"></div></form></div>
+<div id="appShell">
 <header>
   <div><div class="brand">SIMKinerja Guru</div><div class="sub">Sistem Pengelolaan Kinerja Guru</div></div>
   <div class="userbox"><div class="avatar" id="avatar">A</div><div><strong id="userName">Admin Pengujian</strong><div id="userRole">ADMIN NASIONAL</div></div></div>
@@ -935,6 +946,27 @@ function loadDashboardSummary() {
     }
   }, 15000);
 }
-loadDashboardSummary();
+
+async function authPost(payload){
+  const requestId='auth_'+Date.now()+'_'+Math.random().toString(36).slice(2,9);
+  const url=SIMK_API_URL+'?requestId='+encodeURIComponent(requestId);
+  await fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:new URLSearchParams({payload:JSON.stringify(payload)})});
+  for(let i=0;i<18;i++){
+    await new Promise(r=>setTimeout(r,800));
+    const result=await new Promise((resolve,reject)=>{const cb='authcb_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);const sc=document.createElement('script');window[cb]=x=>{delete window[cb];sc.remove();resolve(x)};sc.onerror=()=>{delete window[cb];sc.remove();reject(new Error('Tidak dapat membaca konfirmasi server.'))};sc.src=SIMK_API_URL+'?action=loginStatus&requestId='+encodeURIComponent(requestId)+'&callback='+cb;document.body.appendChild(sc);});
+    if(result&&!result.pending)return result;
+  }
+  throw new Error('Server belum memberikan konfirmasi. Coba lagi.');
+}
+function enterDashboard(user,token){
+  sessionStorage.setItem('SIMK_TOKEN',token);sessionStorage.setItem('SIMK_USER',JSON.stringify(user));
+  document.getElementById('authGate').style.display='none';document.getElementById('appShell').style.display='block';
+  const role=user.role;const sel=document.getElementById('roleSelect');if(sel){sel.value=role;sel.dispatchEvent(new Event('change'));}
+  document.getElementById('userName').textContent=user.nama||'Pengguna';document.getElementById('userRole').textContent=role.replaceAll('_',' ');document.getElementById('avatar').textContent=(user.nama||'P').charAt(0).toUpperCase();
+  const note=document.querySelector('.notice');if(note)note.remove();loadDashboardSummary();
+}
+document.getElementById('loginForm').addEventListener('submit',async e=>{e.preventDefault();const err=document.getElementById('authError');err.textContent='Memeriksa akun...';try{const r=await authPost({action:'login',nip:document.getElementById('loginNip').value.trim(),password:document.getElementById('loginPassword').value});if(!r.ok)throw new Error(r.message||'Login gagal.');if(r.requirePasswordChange){sessionStorage.setItem('SIMK_PENDING_TOKEN',r.token);sessionStorage.setItem('SIMK_PENDING_USER',JSON.stringify(r.user));document.getElementById('loginForm').style.display='none';document.getElementById('changePasswordForm').style.display='block';}else enterDashboard(r.user,r.token);}catch(x){err.textContent=x.message;}});
+document.getElementById('changePasswordForm').addEventListener('submit',async e=>{e.preventDefault();const err=document.getElementById('changePasswordError');const oldPassword=document.getElementById('oldPassword').value,newPassword=document.getElementById('newPassword').value,confirm=document.getElementById('confirmPassword').value;if(newPassword!==confirm){err.textContent='Konfirmasi password tidak sama.';return;}err.textContent='Menyimpan password...';try{const token=sessionStorage.getItem('SIMK_PENDING_TOKEN');const r=await authPost({action:'changePassword',token,oldPassword,newPassword});if(!r.ok)throw new Error(r.message||'Gagal mengganti password.');const user=JSON.parse(sessionStorage.getItem('SIMK_PENDING_USER'));sessionStorage.removeItem('SIMK_PENDING_TOKEN');sessionStorage.removeItem('SIMK_PENDING_USER');enterDashboard({...user,wajibGantiPassword:false},token);}catch(x){err.textContent=x.message;}});
+// Halaman selalu dimulai dari login; sesi tidak dipulihkan otomatis pada perangkat bersama.
 </script>
 </body></html>
