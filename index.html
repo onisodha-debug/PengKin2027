@@ -46,6 +46,14 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
 .field textarea{min-height:70px;resize:vertical}
 .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 @media(max-width:650px){.school-form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.school-tools input{width:100%}table{min-width:760px}}
+
+.admin-key-wrap{position:relative;min-width:220px;flex:0 1 285px}
+.admin-key-wrap input{width:100%;padding-right:52px;box-sizing:border-box}
+.key-visibility{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:9px;background:#eef4ff;color:#244f91;cursor:pointer;font-size:18px}
+.key-visibility:hover{background:#dce9ff}
+#refreshUsers.is-loading{opacity:.82;cursor:wait}
+#refreshUsers .loading-mark{display:inline-block;animation:simk-spin .8s linear infinite;margin-right:6px}
+@keyframes simk-spin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -87,7 +95,10 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
     <div class="sectionhead" style="margin-top:0"><h2>Manajemen Pengguna</h2><button class="btn secondary" id="closeUserModule" type="button">Tutup</button></div>
     <div class="module-toolbar"><div class="muted" id="userInfo">Masukkan kunci admin untuk membaca daftar akun.</div><button class="btn secondary" id="refreshUsers" type="button">↻ Muat ulang</button></div>
     <div class="school-tools">
-      <input id="userAdminKey" type="password" autocomplete="off" placeholder="Kunci admin" aria-label="Kunci admin pengguna">
+      <div class="admin-key-wrap">
+        <input id="userAdminKey" type="password" autocomplete="off" placeholder="Kunci admin" aria-label="Kunci admin pengguna">
+        <button class="key-visibility" id="toggleAdminKey" type="button" aria-label="Tampilkan kunci admin" title="Tampilkan kunci admin">👁</button>
+      </div>
       <input class="search" id="userSearch" type="search" placeholder="Cari nama, email, peran, atau sekolah..." aria-label="Cari pengguna">
       <button class="btn" id="addUserButton" type="button">＋ Tambah Pengguna</button>
     </div>
@@ -200,26 +211,57 @@ function openUserModule(){
   document.getElementById("userModule").scrollIntoView({behavior:"smooth",block:"start"});
   loadUserList();
 }
-function loadUserList(){
-  return new Promise((resolve,reject)=>{
-    const key=getUserAdminKey(), info=document.getElementById("userInfo"), body=document.getElementById("userTableBody");
-    if(!key){info.textContent="Masukkan kunci admin untuk membaca daftar akun.";body.innerHTML='<tr><td colspan="7" class="empty">Kunci admin diperlukan.</td></tr>';reject(new Error("Kunci admin diperlukan."));return;}
-    info.textContent="Mengambil daftar pengguna...";
-    const cb="simkUserListCallback";delete window[cb];
-    const old=document.getElementById("simkUserApiScript");if(old)old.remove();
-    let settled=false;
-    const finish=(ok,v)=>{if(settled)return;settled=true;delete window[cb];const s=document.getElementById("simkUserApiScript");if(s)s.remove();ok?resolve(v):reject(v);};
-    window[cb]=response=>{
-      if(!response||!response.ok){const err=new Error(response&&response.message||"Gagal membaca pengguna.");info.textContent=err.message;body.innerHTML='<tr><td colspan="7" class="empty">Daftar pengguna tidak dapat dibaca.</td></tr>';finish(false,err);return;}
-      userRows=Array.isArray(response.data)?response.data:[];
-      renderUserRows();info.textContent=userRows.length+" pengguna ditemukan di Google Sheets.";finish(true,userRows);
-    };
-    const s=document.createElement("script");s.id="simkUserApiScript";
-    s.src=SIMK_API_URL+"?action=userList&adminKey="+encodeURIComponent(key)+"&callback="+cb+"&_="+Date.now();
-    s.onerror=()=>{const err=new Error("Koneksi daftar pengguna gagal.");info.textContent=err.message;finish(false,err);};
-    document.body.appendChild(s);
-    window.setTimeout(()=>{if(!settled)finish(false,new Error("Tidak ada respons dari Apps Script."));},15000);
-  });
+async function loadUserList(){
+  const key=getUserAdminKey();
+  const info=document.getElementById("userInfo");
+  const body=document.getElementById("userTableBody");
+  const refresh=document.getElementById("refreshUsers");
+  if(refresh.dataset.loading==="1")return;
+  if(!key){
+    info.textContent="Masukkan kunci admin terlebih dahulu, lalu klik Muat ulang.";
+    body.innerHTML='<tr><td colspan="7" class="empty">Kunci admin diperlukan.</td></tr>';
+    return;
+  }
+  const original=refresh.dataset.originalLabel||refresh.textContent.trim();
+  refresh.dataset.originalLabel=original;
+  refresh.dataset.loading="1";
+  refresh.disabled=true;
+  refresh.classList.add("is-loading");
+  refresh.innerHTML='<span class="loading-mark">⟳</span> Memuat...';
+  info.textContent="Mengambil daftar pengguna dari Google Sheets...";
+  body.innerHTML='<tr><td colspan="7" class="empty">Sedang memuat data pengguna...</td></tr>';
+  try{
+    const rows=await new Promise((resolve,reject)=>{
+      const cb="simkUserListCallback";delete window[cb];
+      const old=document.getElementById("simkUserApiScript");if(old)old.remove();
+      let settled=false;
+      const finish=(ok,v)=>{
+        if(settled)return;settled=true;delete window[cb];
+        const script=document.getElementById("simkUserApiScript");if(script)script.remove();
+        ok?resolve(v):reject(v);
+      };
+      window[cb]=response=>{
+        if(!response||!response.ok){finish(false,new Error(response&&response.message||"Gagal membaca pengguna."));return;}
+        finish(true,Array.isArray(response.data)?response.data:[]);
+      };
+      const script=document.createElement("script");script.id="simkUserApiScript";
+      script.src=SIMK_API_URL+"?action=userList&adminKey="+encodeURIComponent(key)+"&callback="+cb+"&_="+Date.now();
+      script.onerror=()=>finish(false,new Error("Koneksi daftar pengguna gagal."));
+      document.body.appendChild(script);
+      window.setTimeout(()=>finish(false,new Error("Tidak ada respons dari Apps Script setelah 15 detik.")),15000);
+    });
+    userRows=rows;
+    renderUserRows();
+    info.textContent=userRows.length+" pengguna ditemukan di Google Sheets.";
+  }catch(error){
+    info.textContent="Gagal memuat pengguna: "+error.message;
+    body.innerHTML='<tr><td colspan="7" class="empty">Gagal memuat data. Periksa kunci admin dan koneksi, lalu coba lagi.</td></tr>';
+  }finally{
+    refresh.disabled=false;
+    refresh.classList.remove("is-loading");
+    refresh.dataset.loading="0";
+    refresh.textContent=original;
+  }
 }
 function renderUserRows(){
   const q=document.getElementById("userSearch").value.trim().toLowerCase();
@@ -338,7 +380,16 @@ function handleUserTableAction(e){
 }
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 document.getElementById("closeUserModule").addEventListener("click",()=>document.getElementById("userModule").classList.remove("open"));
-document.getElementById("refreshUsers").addEventListener("click",loadUserList);
+document.getElementById("refreshUsers").addEventListener("click",()=>{loadUserList();});
+document.getElementById("toggleAdminKey").addEventListener("click",()=>{
+  const input=document.getElementById("userAdminKey");
+  const button=document.getElementById("toggleAdminKey");
+  const showing=input.type==="password";
+  input.type=showing?"text":"password";
+  button.textContent=showing?"🙈":"👁";
+  button.setAttribute("aria-label",showing?"Sembunyikan kunci admin":"Tampilkan kunci admin");
+  button.title=showing?"Sembunyikan kunci admin":"Tampilkan kunci admin";
+});
 document.getElementById("userSearch").addEventListener("input",renderUserRows);
 document.getElementById("addUserButton").addEventListener("click",()=>openUserForm());
 document.getElementById("cancelUserForm").addEventListener("click",closeUserForm);
