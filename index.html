@@ -258,10 +258,21 @@ async function sendUserMutation(payload,message){
 }
 async function saveUserForm(e){
   e.preventDefault();
+  const button=document.getElementById("saveUserButton");
+  if(button.disabled)return;
   const id=document.getElementById("userFormId").value;
   const user={nama:document.getElementById("userFormName").value.trim(),email:document.getElementById("userFormEmail").value.trim(),role:document.getElementById("userFormRole").value,sekolahId:document.getElementById("userFormSchool").value.trim(),guruId:document.getElementById("userFormGuru").value.trim()};
-  const ok=await sendUserMutation({action:id?"updateUser":"addUser",userId:id,user},id?"Data pengguna diperbarui.":"Pengguna ditambahkan.");
-  if(ok)closeUserForm();
+  button.disabled=true;
+  button.textContent="Menyimpan...";
+  try{
+    const ok=await sendUserMutation({action:id?"updateUser":"addUser",userId:id,user},id?"Data pengguna diperbarui.":"Pengguna ditambahkan.");
+    if(ok)closeUserForm();
+  }catch(error){
+    document.getElementById("userActionInfo").textContent="Gagal menyimpan: "+error.message;
+  }finally{
+    button.disabled=false;
+    button.textContent="Simpan Pengguna";
+  }
 }
 function handleUserTableAction(e){
   const b=e.target.closest("button[data-user-action]");if(!b)return;
