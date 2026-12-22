@@ -74,7 +74,7 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
   <div class="welcome">
     <div><h1 id="greeting">Dashboard Admin Nasional</h1><p id="description">Pengelolaan data dan instrumen SIMKinerja Guru.</p></div>
     <div class="rolebox"><label for="roleSelect">Pratinjau dashboard</label><select id="roleSelect">
-      <option value="ADMIN_NASIONAL">Admin Nasional</option><option value="PENGAWAS">Pengawas</option><option value="KS">Kepala Sekolah</option><option value="GURU">Guru</option><option value="TIM_OBSERVASI">Tim Observasi</option>
+      <option value="ADMIN_NASIONAL">Admin Nasional</option><option value="PENGAWAS">Pengawas</option><option value="KS">Kepala Sekolah</option><option value="GURU">Guru</option>
     </select></div>
   </div>
   <div class="stats" id="stats"></div>
@@ -111,19 +111,20 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
     <div class="user-tabs" role="tablist" aria-label="Manajemen pengguna">
       <button class="user-tab active" type="button" data-user-tab="accounts">Akun Pengguna</button>
       <button class="user-tab" type="button" data-user-tab="teachers">Data Guru</button>
-      <button class="user-tab" type="button" data-user-tab="observers">Tim Observasi</button>
+      <button class="user-tab" type="button" data-user-tab="observers">Data Tim Observasi</button>
     </div>
     <div class="user-tab-panel active" id="userTabAccounts">
       <div class="school-tools"><input class="search" id="userSearch" type="search" placeholder="Cari nama, email, peran, sekolah, atau ID guru..." aria-label="Cari pengguna"><button class="btn" id="addUserButton" type="button">＋ Tambah Pengguna</button></div>
       <table><thead><tr><th>ID Akun</th><th>Nama</th><th>Email login</th><th>Peran</th><th>ID Sekolah</th><th>ID Guru</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="userTableBody"><tr><td colspan="8" class="empty">Masukkan kunci admin lalu muat ulang.</td></tr></tbody></table>
     </div>
     <div class="user-tab-panel" id="userTabTeachers">
-      <div class="school-tools"><input class="search" id="guruSearch" type="search" placeholder="Cari ID, nama, NIP, NUPTK, atau mata pelajaran..."><button class="btn" id="addGuruButton" type="button">＋ Tambah Guru</button></div>
+      <p class="module-note">Data Guru dibuat otomatis dari akun berperan GURU. Nama dan ID sekolah mengikuti Akun Pengguna; lengkapi NIP, NUPTK, mata pelajaran, dan rombel melalui tombol Edit.</p>
+      <div class="school-tools"><input class="search" id="guruSearch" type="search" placeholder="Cari ID, nama, NIP, NUPTK, atau mata pelajaran..."><button class="btn" id="addGuruButton" type="button">↻ Sinkronkan dari Akun Guru</button></div>
       <table><thead><tr><th>ID Guru</th><th>Nama Guru</th><th>NIP</th><th>NUPTK</th><th>Mata Pelajaran</th><th>ID Sekolah</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="guruTableBody"><tr><td colspan="8" class="empty">Klik Muat ulang untuk membaca data guru.</td></tr></tbody></table>
     </div>
     <div class="user-tab-panel" id="userTabObservers">
-      <div class="school-tools"><input class="search" id="observerSearch" type="search" placeholder="Cari ID tim, nama anggota, atau sekolah..."><button class="btn" id="addObserverButton" type="button">＋ Tambah Anggota Tim</button></div>
-      <table><thead><tr><th>ID Tim</th><th>ID Sekolah</th><th>ID Akun</th><th>Nama Anggota</th><th>Jabatan/Peran Tim</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="observerTableBody"><tr><td colspan="7" class="empty">Klik Muat ulang untuk membaca tim observasi.</td></tr></tbody></table>
+      <p class="module-note">Daftar ini hanya referensi. Penunjukan anggota Tim Observasi dilakukan oleh KS dari akun guru, bukan oleh Admin Nasional.</p><div class="school-tools"><input class="search" id="observerSearch" type="search" placeholder="Cari ID tim, nama anggota, atau sekolah..."></div>
+      <table><thead><tr><th>ID Tim</th><th>ID Sekolah</th><th>ID Akun</th><th>Nama Anggota</th><th>Jabatan/Peran Tim</th><th>Status</th></tr></thead><tbody id="observerTableBody"><tr><td colspan="7" class="empty">Klik Muat ulang untuk membaca tim observasi.</td></tr></tbody></table>
     </div>
   </section>
   <div class="modal-backdrop" id="userModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="userModalTitle">
@@ -134,7 +135,7 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
         <div class="school-form-grid">
           <div class="field"><label for="userFormName">Nama pengguna</label><input id="userFormName" required maxlength="160"></div>
           <div class="field"><label for="userFormEmail">Email login</label><input id="userFormEmail" type="email" required maxlength="200"></div>
-          <div class="field"><label for="userFormRole">Peran</label><select id="userFormRole"><option value="ADMIN_NASIONAL">Admin Nasional</option><option value="PENGAWAS">Pengawas</option><option value="KS">Kepala Sekolah</option><option value="GURU">Guru</option><option value="TIM_OBSERVASI">Tim Observasi</option></select></div>
+          <div class="field"><label for="userFormRole">Peran</label><select id="userFormRole"><option value="ADMIN_NASIONAL">Admin Nasional</option><option value="PENGAWAS">Pengawas</option><option value="KS">Kepala Sekolah</option><option value="GURU">Guru</option></select></div>
           <div class="field"><label for="userFormSchool">ID Sekolah</label><input id="userFormSchool" maxlength="80" placeholder="Contoh: S001"></div>
           <div class="field"><label for="userFormGuru">ID Guru (jika ada)</label><input id="userFormGuru" maxlength="80" placeholder="Contoh: G001"></div>
         </div>
@@ -155,19 +156,6 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
           <div class="field"><label for="guruFormRombel">Kelas/rombel tugas</label><input id="guruFormRombel" maxlength="120"></div>
         </div>
         <div class="modal-actions"><button class="btn secondary" type="button" id="cancelGuruForm">Batal</button><button class="btn" type="submit" id="saveGuruButton">Simpan Data Guru</button></div>
-      </form>
-    </div>
-  </div>
-  <div class="modal-backdrop" id="observerModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="observerModalTitle">
-    <div class="school-modal">
-      <h2 id="observerModalTitle">Tambah Anggota Tim Observasi</h2><p>Anggota tim harus memiliki akun pada sheet USERS.</p>
-      <form id="observerForm"><input type="hidden" id="observerFormId">
-        <div class="school-form-grid">
-          <div class="field"><label for="observerFormSchool">ID Sekolah</label><input id="observerFormSchool" required maxlength="80" placeholder="Contoh: S001"></div>
-          <div class="field"><label for="observerFormUser">ID Akun Pengguna</label><input id="observerFormUser" required maxlength="80" placeholder="Contoh: U005"></div>
-          <div class="field"><label for="observerFormRole">Jabatan/Peran dalam Tim</label><input id="observerFormRole" maxlength="120" placeholder="Contoh: Anggota Tim"></div>
-        </div>
-        <div class="modal-actions"><button class="btn secondary" type="button" id="cancelObserverForm">Batal</button><button class="btn" type="submit" id="saveObserverButton">Simpan Anggota</button></div>
       </form>
     </div>
   </div>
@@ -196,9 +184,9 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
 const profiles={
 ADMIN_NASIONAL:{name:"Admin Pengujian",title:"Dashboard Admin Nasional",desc:"Pengelolaan data sekolah, pengguna, instrumen, dan pemantauan sistem.",stats:[["Sekolah","1","Terdaftar"],["Pengguna","5","Akun dummy"],["Instrumen","0","Belum dipublikasikan"],["Siklus","0","Tahun berjalan"]],actions:[["🏫","Data Sekolah","Kelola identitas dan data sekolah."],["👥","Pengguna","Kelola akun dan penetapan peran."],["📋","Instrumen Nasional","Kelola versi instrumen dan indikator."],["📊","Monitoring Sistem","Pantau penggunaan dan status proses."]],heads:["Data","Keterangan","Status"],rows:[["UPT SMP Negeri Contoh","S001","Aktif"],["Instrumen nasional","Belum diisi","Menunggu"]]},
 PENGAWAS:{name:"Pengawas Dummy",title:"Dashboard Pengawas",desc:"Pemantauan sekolah binaan dan laporan kinerja guru.",stats:[["Sekolah Binaan","1","Terdaftar"],["Guru","2","Dalam daftar"],["Laporan","0","Belum terbit"],["Perlu Ditinjau","0","Menunggu"]],actions:[["🏫","Sekolah Binaan","Lihat sekolah yang menjadi wilayah binaan."],["📈","Progres Penilaian","Pantau kemajuan siklus setiap sekolah."],["📄","Laporan Guru","Baca laporan kinerja guru."],["✍️","Mengetahui Laporan","Akses bagian pengesahan mengetahui."]],heads:["Sekolah","Guru","Progres"],rows:[["UPT SMP Negeri Contoh","2","Belum dimulai"]]},
-KS:{name:"Kepala Sekolah Dummy",title:"Dashboard Kepala Sekolah",desc:"Pengelolaan tim observasi, pelaksanaan, dan validasi penilaian.",stats:[["Guru","2","Terdaftar"],["Tim Observasi","1","Anggota"],["Siklus Berjalan","0","Tahun ini"],["Laporan Final","0","Selesai"]],actions:[["👩‍🏫","Data Guru","Lihat dan kelola data guru sekolah."],["👁️","Tim Observasi","Tetapkan anggota tim observasi."],["🗓️","Jadwal Observasi","Atur jadwal observasi guru."],["📑","Validasi dan Laporan","Tinjau hasil dan finalisasi laporan."]],heads:["Guru","Mata Pelajaran","Status"],rows:[["Guru Dummy 1","Bahasa Indonesia","Belum dimulai"],["Guru Dummy 2","Bahasa Inggris","Belum dimulai"]]},
+KS:{name:"Kepala Sekolah Dummy",title:"Dashboard Kepala Sekolah",desc:"Pengelolaan penilaian guru dan penugasan Tim Observasi bila memenuhi ketentuan.",stats:[["Guru","2","Terdaftar"],["Tim Observasi","1","Anggota"],["Siklus Berjalan","0","Tahun ini"],["Laporan Final","0","Selesai"]],actions:[["👩‍🏫","Data Guru","Lihat dan kelola data guru sekolah."],["👁️","Penugasan Tim Observasi","Tunjuk guru sebagai anggota tim observasi jika jumlah guru sasaran lebih dari 10."],["🗓️","Jadwal Observasi","Atur jadwal observasi guru."],["📑","Validasi dan Laporan","Tinjau hasil dan finalisasi laporan."]],heads:["Guru","Mata Pelajaran","Status"],rows:[["Guru Dummy 1","Bahasa Indonesia","Belum dimulai"],["Guru Dummy 2","Bahasa Inggris","Belum dimulai"]]},
 GURU:{name:"Guru Dummy 1",title:"Dashboard Guru",desc:"Pengisian tahapan kinerja dan pemantauan proses penilaian.",stats:[["Pra-observasi","Belum","Diisi guru"],["Observasi","Belum","Menunggu jadwal"],["Pasca-observasi","Belum","Menunggu"],["Laporan","Belum","Belum tersedia"]],actions:[["📝","Pra-observasi","Isi fokus praktik, kesepakatan, dan jadwal."],["📎","Unggah RPP/Modul Ajar","Unggah dokumen pembelajaran."],["💬","Refleksi dan Tindak Lanjut","Isi refleksi dan rencana perbaikan."],["📄","Laporan Kinerja","Lihat dan cetak laporan akhir."]],heads:["Tahapan","Keterangan","Status"],rows:[["Pra-observasi","Formulir belum diisi","Belum"],["Observasi","Belum ada jadwal","Belum"],["Pasca-observasi","Menunggu observasi","Belum"]]},
-TIM_OBSERVASI:{name:"Observer Dummy",title:"Dashboard Tim Observasi",desc:"Pelaksanaan observasi dan pencatatan bukti praktik pembelajaran.",stats:[["Penugasan","0","Observasi"],["Terjadwal","0","Menunggu"],["Selesai","0","Tahun ini"],["Perlu Dilengkapi","0","Catatan"]],actions:[["📋","Daftar Penugasan","Lihat guru yang ditugaskan."],["🗓️","Jadwal Observasi","Lihat jadwal kegiatan observasi."],["📷","Catatan dan Bukti","Isi hasil observasi serta unggah bukti."],["📤","Kirim Hasil","Sampaikan hasil kepada KS."]],heads:["Penugasan","Jadwal","Status"],rows:[["Belum ada penugasan","—","—"]]}
+TIM_OBSERVASI:{name:"Guru yang Ditugaskan",title:"Dashboard Guru — Penugasan Observer",desc:"Akses tugas observasi tambahan sesuai penugasan Kepala Sekolah.",stats:[["Penugasan","0","Observasi"],["Terjadwal","0","Menunggu"],["Selesai","0","Tahun ini"],["Perlu Dilengkapi","0","Catatan"]],actions:[["📋","Daftar Penugasan","Lihat guru yang ditugaskan."],["🗓️","Jadwal Observasi","Lihat jadwal kegiatan observasi."],["📷","Catatan dan Bukti","Isi hasil observasi serta unggah bukti."],["📤","Kirim Hasil","Sampaikan hasil kepada KS."]],heads:["Penugasan","Jadwal","Status"],rows:[["Belum ada penugasan","—","—"]]}
 };
 function render(role){const p=profiles[role];document.getElementById("greeting").textContent=p.title;document.getElementById("description").textContent=p.desc;document.getElementById("userName").textContent=p.name;document.getElementById("userRole").textContent=role.replaceAll("_"," ");document.getElementById("avatar").textContent=p.name[0];document.getElementById("stats").innerHTML=p.stats.map(s=>`<div class="stat"><small>${s[0]}</small><strong>${s[1]}</strong><span>${s[2]}</span></div>`).join("");document.getElementById("actions").innerHTML=p.actions.map((a,i)=>{
 const activeSchool = role === "ADMIN_NASIONAL" && i === 0;
@@ -500,7 +488,7 @@ function renderObserverRows(){
   const q=(document.getElementById("observerSearch").value||"").toLowerCase().trim();
   const rows=observerRows.filter(x=>[x.timId,x.sekolahId,x.userId,x.nama,x.jabatan].join(" ").toLowerCase().includes(q));
   const body=document.getElementById("observerTableBody");
-  body.innerHTML=rows.length?rows.map(x=>`<tr><td>${escapeHtml(x.timId)}</td><td>${escapeHtml(x.sekolahId)}</td><td>${escapeHtml(x.userId)}</td><td>${escapeHtml(x.nama||"—")}</td><td>${escapeHtml(x.jabatan||"—")}</td><td><span class="school-status ${x.aktif?"active":"inactive"}">${x.aktif?"Aktif":"Nonaktif"}</span></td><td><div class="school-actions"><button class="btn small secondary" data-observer-action="edit" data-id="${escapeHtml(x.timId)}">Edit</button><button class="btn small ${x.aktif?"warning":"secondary"}" data-observer-action="toggle" data-id="${escapeHtml(x.timId)}" data-active="${x.aktif?"1":"0"}">${x.aktif?"Nonaktifkan":"Aktifkan"}</button></div></td></tr>`).join(""):'<tr><td colspan="7" class="empty">Belum ada anggota tim yang cocok.</td></tr>';
+  body.innerHTML=rows.length?rows.map(x=>`<tr><td>${escapeHtml(x.timId)}</td><td>${escapeHtml(x.sekolahId)}</td><td>${escapeHtml(x.userId)}</td><td>${escapeHtml(x.nama||"—")}</td><td>${escapeHtml(x.jabatan||"—")}</td><td><span class="school-status ${x.aktif?"active":"inactive"}">${x.aktif?"Aktif":"Nonaktif"}</span></td></tr>`).join(""):'<tr><td colspan="6" class="empty">Belum ada penugasan Tim Observasi.</td></tr>';
 }
 async function loadGuruList(){
   const body=document.getElementById("guruTableBody");body.innerHTML='<tr><td colspan="8" class="empty">Memuat data guru...</td></tr>';
@@ -508,31 +496,22 @@ async function loadGuruList(){
   catch(e){body.innerHTML='<tr><td colspan="8" class="empty">'+escapeHtml(e.message)+'</td></tr>';document.getElementById("userActionInfo").textContent=e.message;}
 }
 async function loadObserverList(){
-  const body=document.getElementById("observerTableBody");body.innerHTML='<tr><td colspan="7" class="empty">Memuat tim observasi...</td></tr>';
+  const body=document.getElementById("observerTableBody");body.innerHTML='<tr><td colspan="6" class="empty">Memuat tim observasi...</td></tr>';
   try{observerRows=await jsonpAdmin("observerList");renderObserverRows();document.getElementById("userInfo").textContent=observerRows.length+" anggota tim ditemukan.";}
   catch(e){body.innerHTML='<tr><td colspan="7" class="empty">'+escapeHtml(e.message)+'</td></tr>';document.getElementById("userActionInfo").textContent=e.message;}
 }
 function openGuruForm(x){
   x=x||{};document.getElementById("guruFormId").value=x.guruId||"";
-  document.getElementById("guruFormName").value=x.nama||"";
-  document.getElementById("guruFormSchool").value=x.sekolahId||"";
+  document.getElementById("guruFormName").value=x.nama||"";document.getElementById("guruFormName").readOnly=!!x.guruId;
+  document.getElementById("guruFormSchool").value=x.sekolahId||"";document.getElementById("guruFormSchool").readOnly=!!x.guruId;
   document.getElementById("guruFormNip").value=x.nip||"";
   document.getElementById("guruFormNuptk").value=x.nuptk||"";
   document.getElementById("guruFormMapel").value=x.mapel||"";
   document.getElementById("guruFormRombel").value=x.rombel||"";
-  document.getElementById("guruModalTitle").textContent=x.guruId?"Edit Data Guru":"Tambah Data Guru";
+  document.getElementById("guruModalTitle").textContent=x.guruId?"Lengkapi Data Profesional Guru":"Data Guru Dibuat dari Akun Pengguna";
   document.getElementById("guruModalBackdrop").classList.add("open");
 }
 function closeGuruForm(){document.getElementById("guruModalBackdrop").classList.remove("open");}
-function openObserverForm(x){
-  x=x||{};document.getElementById("observerFormId").value=x.timId||"";
-  document.getElementById("observerFormSchool").value=x.sekolahId||"";
-  document.getElementById("observerFormUser").value=x.userId||"";
-  document.getElementById("observerFormRole").value=x.jabatan||"Anggota Tim";
-  document.getElementById("observerModalTitle").textContent=x.timId?"Edit Anggota Tim":"Tambah Anggota Tim";
-  document.getElementById("observerModalBackdrop").classList.add("open");
-}
-function closeObserverForm(){document.getElementById("observerModalBackdrop").classList.remove("open");}
 async function sendAdminMutation(payload,afterLoad){
   const key=getUserAdminKey();if(!key){alert("Masukkan kunci admin terlebih dahulu.");return;}
   payload.adminKey=key;const info=document.getElementById("userActionInfo");info.textContent="Menyimpan perubahan...";
@@ -542,7 +521,7 @@ async function sendAdminMutation(payload,afterLoad){
     info.textContent="Data dimuat ulang dari Google Sheets. Periksa baris yang diperbarui.";
   }catch(e){info.textContent="Gagal memuat ulang data: "+e.message;alert(e.message);}
 }
-document.getElementById("addGuruButton").addEventListener("click",()=>openGuruForm());
+document.getElementById("addGuruButton").addEventListener("click",()=>loadGuruList());
 document.getElementById("cancelGuruForm").addEventListener("click",closeGuruForm);
 document.getElementById("guruModalBackdrop").addEventListener("click",e=>{if(e.target.id==="guruModalBackdrop")closeGuruForm();});
 document.getElementById("guruForm").addEventListener("submit",async e=>{
@@ -550,15 +529,6 @@ document.getElementById("guruForm").addEventListener("submit",async e=>{
   const guru={nama:document.getElementById("guruFormName").value.trim(),sekolahId:document.getElementById("guruFormSchool").value.trim(),nip:document.getElementById("guruFormNip").value.trim(),nuptk:document.getElementById("guruFormNuptk").value.trim(),mapel:document.getElementById("guruFormMapel").value.trim(),rombel:document.getElementById("guruFormRombel").value.trim()};
   const b=document.getElementById("saveGuruButton");b.disabled=true;b.textContent="Menyimpan...";
   await sendAdminMutation({action:id?"updateGuru":"addGuru",guruId:id,guru},loadGuruList);b.disabled=false;b.textContent="Simpan Data Guru";closeGuruForm();
-});
-document.getElementById("addObserverButton").addEventListener("click",()=>openObserverForm());
-document.getElementById("cancelObserverForm").addEventListener("click",closeObserverForm);
-document.getElementById("observerModalBackdrop").addEventListener("click",e=>{if(e.target.id==="observerModalBackdrop")closeObserverForm();});
-document.getElementById("observerForm").addEventListener("submit",async e=>{
-  e.preventDefault();const id=document.getElementById("observerFormId").value;
-  const observer={sekolahId:document.getElementById("observerFormSchool").value.trim(),userId:document.getElementById("observerFormUser").value.trim(),jabatan:document.getElementById("observerFormRole").value.trim()};
-  const b=document.getElementById("saveObserverButton");b.disabled=true;b.textContent="Menyimpan...";
-  await sendAdminMutation({action:id?"updateObserver":"addObserver",timId:id,observer},loadObserverList);b.disabled=false;b.textContent="Simpan Anggota";closeObserverForm();
 });
 document.getElementById("guruSearch").addEventListener("input",renderGuruRows);
 document.getElementById("observerSearch").addEventListener("input",renderObserverRows);
@@ -568,12 +538,7 @@ document.getElementById("guruTableBody").addEventListener("click",e=>{
   if(b.dataset.guruAction==="edit")openGuruForm(x);
   else sendAdminMutation({action:"toggleGuru",guruId:x.guruId,aktif:b.dataset.active!=="1"},loadGuruList);
 });
-document.getElementById("observerTableBody").addEventListener("click",e=>{
-  const b=e.target.closest("button[data-observer-action]");if(!b)return;
-  const x=observerRows.find(r=>r.timId===b.dataset.id);if(!x)return;
-  if(b.dataset.observerAction==="edit")openObserverForm(x);
-  else sendAdminMutation({action:"toggleObserver",timId:x.timId,aktif:b.dataset.active!=="1"},loadObserverList);
-});
+
 
 const SIMK_API_URL = "https://script.google.com/macros/s/AKfycbxz-I5uc2fY5sNsGBcq8kw7df2bYwbvZm6O01PGdNd_Fx4FgUXFW7I2dZc1kGYTmvXQoA/exec";
 
