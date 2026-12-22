@@ -83,6 +83,33 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
     <div class="school-tools"><input class="search" id="instrumentSearch" type="search" placeholder="Cari kode, nama, versi, atau dasar rujukan..." aria-label="Cari instrumen"></div>
     <table><thead><tr><th>Kode</th><th>Nama Instrumen</th><th>Versi</th><th>Dasar Rujukan</th><th>Indikator</th><th>Status</th></tr></thead><tbody id="instrumentTableBody"><tr><td colspan="6" class="empty">Menunggu data dari Google Sheets...</td></tr></tbody></table>
   </section>
+  <section class="panel module-panel" id="userModule">
+    <div class="sectionhead" style="margin-top:0"><h2>Manajemen Pengguna</h2><button class="btn secondary" id="closeUserModule" type="button">Tutup</button></div>
+    <div class="module-toolbar"><div class="muted" id="userInfo">Masukkan kunci admin untuk membaca daftar akun.</div><button class="btn secondary" id="refreshUsers" type="button">↻ Muat ulang</button></div>
+    <div class="school-tools">
+      <input id="userAdminKey" type="password" autocomplete="off" placeholder="Kunci admin" aria-label="Kunci admin pengguna">
+      <input class="search" id="userSearch" type="search" placeholder="Cari nama, email, peran, atau sekolah..." aria-label="Cari pengguna">
+      <button class="btn" id="addUserButton" type="button">＋ Tambah Pengguna</button>
+    </div>
+    <div class="muted" id="userActionInfo" style="margin:0 0 12px">Pengelolaan akun tahap ini belum membuat atau mengubah password.</div>
+    <table><thead><tr><th>ID</th><th>Nama</th><th>Email login</th><th>Peran</th><th>ID Sekolah</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="userTableBody"><tr><td colspan="7" class="empty">Masukkan kunci admin lalu muat ulang.</td></tr></tbody></table>
+  </section>
+  <div class="modal-backdrop" id="userModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="userModalTitle">
+    <div class="school-modal">
+      <h2 id="userModalTitle">Tambah Pengguna</h2><p>Isi identitas dan penetapan peran. Password belum dikelola pada tahap ini.</p>
+      <form id="userForm">
+        <input type="hidden" id="userFormId">
+        <div class="school-form-grid">
+          <div class="field"><label for="userFormName">Nama pengguna</label><input id="userFormName" required maxlength="160"></div>
+          <div class="field"><label for="userFormEmail">Email login</label><input id="userFormEmail" type="email" required maxlength="200"></div>
+          <div class="field"><label for="userFormRole">Peran</label><select id="userFormRole"><option value="ADMIN_NASIONAL">Admin Nasional</option><option value="PENGAWAS">Pengawas</option><option value="KS">Kepala Sekolah</option><option value="GURU">Guru</option><option value="TIM_OBSERVASI">Tim Observasi</option></select></div>
+          <div class="field"><label for="userFormSchool">ID Sekolah</label><input id="userFormSchool" maxlength="80" placeholder="Contoh: S001"></div>
+          <div class="field"><label for="userFormGuru">ID Guru (jika ada)</label><input id="userFormGuru" maxlength="80" placeholder="Contoh: G001"></div>
+        </div>
+        <div class="modal-actions"><button class="btn secondary" id="cancelUserForm" type="button">Batal</button><button class="btn" id="saveUserButton" type="submit">Simpan Pengguna</button></div>
+      </form>
+    </div>
+  </div>
   <div class="modal-backdrop" id="schoolModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="schoolModalTitle">
     <div class="school-modal">
       <h2 id="schoolModalTitle">Tambah Sekolah</h2>
@@ -114,13 +141,16 @@ TIM_OBSERVASI:{name:"Observer Dummy",title:"Dashboard Tim Observasi",desc:"Pelak
 };
 function render(role){const p=profiles[role];document.getElementById("greeting").textContent=p.title;document.getElementById("description").textContent=p.desc;document.getElementById("userName").textContent=p.name;document.getElementById("userRole").textContent=role.replaceAll("_"," ");document.getElementById("avatar").textContent=p.name[0];document.getElementById("stats").innerHTML=p.stats.map(s=>`<div class="stat"><small>${s[0]}</small><strong>${s[1]}</strong><span>${s[2]}</span></div>`).join("");document.getElementById("actions").innerHTML=p.actions.map((a,i)=>{
 const activeSchool = role === "ADMIN_NASIONAL" && i === 0;
+const activeUser = role === "ADMIN_NASIONAL" && i === 1;
 const activeInstrument = role === "ADMIN_NASIONAL" && i === 2;
-const active = activeSchool || activeInstrument;
-const tag = activeSchool ? "Buka Data Sekolah →" : activeInstrument ? "Buka Instrumen Nasional →" : "Menu prototipe";
+const active = activeSchool || activeUser || activeInstrument;
+const tag = activeSchool ? "Buka Data Sekolah →" : activeUser ? "Buka Pengguna →" : activeInstrument ? "Buka Instrumen Nasional →" : "Menu prototipe";
 const cls = active ? "action is-button" : "action";
 const tagHtml = `<span class="tag">${tag}</span>`;
 return activeSchool
 ? `<button type="button" class="${cls}" data-action="open-schools"><span class="ico">${a[0]}</span><span><h3>${a[1]}</h3><p>${a[2]}</p>${tagHtml}</span></button>`
+: activeUser
+? `<button type="button" class="${cls}" data-action="open-users"><span class="ico">${a[0]}</span><span><h3>${a[1]}</h3><p>${a[2]}</p>${tagHtml}</span></button>`
 : activeInstrument
 ? `<button type="button" class="${cls}" data-action="open-instruments"><span class="ico">${a[0]}</span><span><h3>${a[1]}</h3><p>${a[2]}</p>${tagHtml}</span></button>`
 : `<div class="${cls}"><div class="ico">${a[0]}</div><div><h3>${a[1]}</h3><p>${a[2]}</p>${tagHtml}</div></div>`;
@@ -145,6 +175,8 @@ function openInstrumentModule() {
 document.getElementById("actions").addEventListener("click", function(event) {
   const trigger = event.target.closest('[data-action="open-instruments"]');
   if (trigger) openInstrumentModule();
+  const userTrigger = event.target.closest('[data-action="open-users"]');
+  if (userTrigger) openUserModule();
 });
 document.getElementById("closeInstrumentModule").addEventListener("click",()=>document.getElementById("instrumentModule").classList.remove("open"));
 document.getElementById("refreshInstruments").addEventListener("click",loadInstrumentList);
@@ -159,7 +191,95 @@ document.getElementById("schoolModalBackdrop").addEventListener("click",e=>{if(e
 document.getElementById("schoolForm").addEventListener("submit",saveSchoolForm);
 document.getElementById("schoolTableBody").addEventListener("click",handleSchoolTableAction);
 
-document.getElementById("roleSelect").addEventListener("change",e=>{render(e.target.value);document.getElementById("schoolModule").classList.remove("open");document.getElementById("instrumentModule").classList.remove("open");});
+
+let userRows = [];
+function getUserAdminKey(){return document.getElementById("userAdminKey").value.trim();}
+function openUserModule(){
+  if(document.getElementById("roleSelect").value!=="ADMIN_NASIONAL")return;
+  document.getElementById("userModule").classList.add("open");
+  document.getElementById("userModule").scrollIntoView({behavior:"smooth",block:"start"});
+  loadUserList();
+}
+function loadUserList(){
+  return new Promise((resolve,reject)=>{
+    const key=getUserAdminKey(), info=document.getElementById("userInfo"), body=document.getElementById("userTableBody");
+    if(!key){info.textContent="Masukkan kunci admin untuk membaca daftar akun.";body.innerHTML='<tr><td colspan="7" class="empty">Kunci admin diperlukan.</td></tr>';reject(new Error("Kunci admin diperlukan."));return;}
+    info.textContent="Mengambil daftar pengguna...";
+    const cb="simkUserListCallback";delete window[cb];
+    const old=document.getElementById("simkUserApiScript");if(old)old.remove();
+    let settled=false;
+    const finish=(ok,v)=>{if(settled)return;settled=true;delete window[cb];const s=document.getElementById("simkUserApiScript");if(s)s.remove();ok?resolve(v):reject(v);};
+    window[cb]=response=>{
+      if(!response||!response.ok){const err=new Error(response&&response.message||"Gagal membaca pengguna.");info.textContent=err.message;body.innerHTML='<tr><td colspan="7" class="empty">Daftar pengguna tidak dapat dibaca.</td></tr>';finish(false,err);return;}
+      userRows=Array.isArray(response.data)?response.data:[];
+      renderUserRows();info.textContent=userRows.length+" pengguna ditemukan di Google Sheets.";finish(true,userRows);
+    };
+    const s=document.createElement("script");s.id="simkUserApiScript";
+    s.src=SIMK_API_URL+"?action=userList&adminKey="+encodeURIComponent(key)+"&callback="+cb+"&_="+Date.now();
+    s.onerror=()=>{const err=new Error("Koneksi daftar pengguna gagal.");info.textContent=err.message;finish(false,err);};
+    document.body.appendChild(s);
+    window.setTimeout(()=>{if(!settled)finish(false,new Error("Tidak ada respons dari Apps Script."));},15000);
+  });
+}
+function renderUserRows(){
+  const q=document.getElementById("userSearch").value.trim().toLowerCase();
+  const rows=userRows.filter(u=>[u.userId,u.nama,u.email,u.role,u.sekolahId].join(" ").toLowerCase().includes(q));
+  const body=document.getElementById("userTableBody");
+  if(!rows.length){body.innerHTML='<tr><td colspan="7" class="empty">Tidak ada pengguna yang cocok.</td></tr>';return;}
+  body.innerHTML=rows.map(u=>`<tr><td>${escapeHtml(u.userId)}</td><td>${escapeHtml(u.nama)}</td><td>${escapeHtml(u.email)}</td><td>${escapeHtml(u.role)}</td><td>${escapeHtml(u.sekolahId||"—")}</td><td><span class="school-status ${u.aktif?"active":"inactive"}">${u.aktif?"Aktif":"Nonaktif"}</span></td><td><div class="school-actions"><button class="btn small secondary" data-user-action="edit" data-id="${escapeHtml(u.userId)}">Edit</button><button class="btn small ${u.aktif?"warning":"secondary"}" data-user-action="toggle" data-id="${escapeHtml(u.userId)}" data-active="${u.aktif?"1":"0"}">${u.aktif?"Nonaktifkan":"Aktifkan"}</button></div></td></tr>`).join("");
+}
+function openUserForm(user){
+  const u=user||{};
+  document.getElementById("userFormId").value=u.userId||"";
+  document.getElementById("userFormName").value=u.nama||"";
+  document.getElementById("userFormEmail").value=u.email||"";
+  document.getElementById("userFormRole").value=u.role||"GURU";
+  document.getElementById("userFormSchool").value=u.sekolahId||"";
+  document.getElementById("userFormGuru").value=u.guruId||"";
+  document.getElementById("userModalTitle").textContent=u.userId?"Edit Pengguna":"Tambah Pengguna";
+  document.getElementById("userModalBackdrop").classList.add("open");
+}
+function closeUserForm(){document.getElementById("userModalBackdrop").classList.remove("open");}
+async function sendUserMutation(payload,message){
+  const key=getUserAdminKey();if(!key){alert("Masukkan kunci admin terlebih dahulu.");return false;}
+  payload.adminKey=key;
+  const info=document.getElementById("userActionInfo");info.textContent="Mengirim perubahan...";
+  try{
+    await fetch(SIMK_API_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:new URLSearchParams({payload:JSON.stringify(payload)})});
+    await new Promise(r=>setTimeout(r,900));
+    const refreshed=await loadUserList();
+    let verified=false;
+    if(payload.action==="toggleUser"){const u=refreshed.find(x=>x.userId===payload.userId);verified=!!u&&u.aktif===(payload.aktif===true);}
+    else {const u=refreshed.find(x=>x.email.toLowerCase()===payload.user.email.toLowerCase());verified=!!u&&u.nama===payload.user.nama&&u.role===payload.user.role;}
+    info.textContent=verified?message+" Data sudah diverifikasi dari Google Sheets.":"Perubahan belum terverifikasi. Periksa kunci admin dan muat ulang.";
+    if(verified)loadDashboardSummary();
+    return verified;
+  }catch(e){info.textContent="Gagal memverifikasi perubahan: "+e.message;return false;}
+}
+async function saveUserForm(e){
+  e.preventDefault();
+  const id=document.getElementById("userFormId").value;
+  const user={nama:document.getElementById("userFormName").value.trim(),email:document.getElementById("userFormEmail").value.trim(),role:document.getElementById("userFormRole").value,sekolahId:document.getElementById("userFormSchool").value.trim(),guruId:document.getElementById("userFormGuru").value.trim()};
+  const ok=await sendUserMutation({action:id?"updateUser":"addUser",userId:id,user},id?"Data pengguna diperbarui.":"Pengguna ditambahkan.");
+  if(ok)closeUserForm();
+}
+function handleUserTableAction(e){
+  const b=e.target.closest("button[data-user-action]");if(!b)return;
+  const u=userRows.find(x=>x.userId===b.dataset.id);if(!u)return;
+  if(b.dataset.userAction==="edit")openUserForm(u);
+  else {const next=b.dataset.active!=="1";if(confirm((next?"Aktifkan":"Nonaktifkan")+" akun "+u.nama+"?"))sendUserMutation({action:"toggleUser",userId:u.userId,aktif:next},next?"Akun diaktifkan.":"Akun dinonaktifkan.");}
+}
+function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+document.getElementById("closeUserModule").addEventListener("click",()=>document.getElementById("userModule").classList.remove("open"));
+document.getElementById("refreshUsers").addEventListener("click",loadUserList);
+document.getElementById("userSearch").addEventListener("input",renderUserRows);
+document.getElementById("addUserButton").addEventListener("click",()=>openUserForm());
+document.getElementById("cancelUserForm").addEventListener("click",closeUserForm);
+document.getElementById("userModalBackdrop").addEventListener("click",e=>{if(e.target.id==="userModalBackdrop")closeUserForm();});
+document.getElementById("userForm").addEventListener("submit",saveUserForm);
+document.getElementById("userTableBody").addEventListener("click",handleUserTableAction);
+
+document.getElementById("roleSelect").addEventListener("change",e=>{render(e.target.value);document.getElementById("schoolModule").classList.remove("open");document.getElementById("instrumentModule").classList.remove("open");document.getElementById("userModule").classList.remove("open");});
 render("ADMIN_NASIONAL");
 
 // Koneksi baca data ringkasan dari Google Sheets melalui Apps Script.
