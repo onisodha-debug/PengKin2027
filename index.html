@@ -32,6 +32,7 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
 </header>
 <main class="wrap">
   <div class="notice">Mode prototipe tampilan. Pemilihan peran di halaman ini hanya untuk menguji dashboard; belum menjadi mekanisme login atau pembatasan akses produksi.</div>
+  <div id="connectionStatus" class="notice" style="background:#eff6ff;border-color:#bfdbfe;color:#1e40af">Menghubungkan ke database Google Sheets...</div>
   <div class="welcome">
     <div><h1 id="greeting">Dashboard Admin Nasional</h1><p id="description">Pengelolaan data dan instrumen SIMKinerja Guru.</p></div>
     <div class="rolebox"><label for="roleSelect">Pratinjau dashboard</label><select id="roleSelect">
@@ -54,6 +55,61 @@ GURU:{name:"Guru Dummy 1",title:"Dashboard Guru",desc:"Pengisian tahapan kinerja
 TIM_OBSERVASI:{name:"Observer Dummy",title:"Dashboard Tim Observasi",desc:"Pelaksanaan observasi dan pencatatan bukti praktik pembelajaran.",stats:[["Penugasan","0","Observasi"],["Terjadwal","0","Menunggu"],["Selesai","0","Tahun ini"],["Perlu Dilengkapi","0","Catatan"]],actions:[["📋","Daftar Penugasan","Lihat guru yang ditugaskan."],["🗓️","Jadwal Observasi","Lihat jadwal kegiatan observasi."],["📷","Catatan dan Bukti","Isi hasil observasi serta unggah bukti."],["📤","Kirim Hasil","Sampaikan hasil kepada KS."]],heads:["Penugasan","Jadwal","Status"],rows:[["Belum ada penugasan","—","—"]]}
 };
 function render(role){const p=profiles[role];document.getElementById("greeting").textContent=p.title;document.getElementById("description").textContent=p.desc;document.getElementById("userName").textContent=p.name;document.getElementById("userRole").textContent=role.replaceAll("_"," ");document.getElementById("avatar").textContent=p.name[0];document.getElementById("stats").innerHTML=p.stats.map(s=>`<div class="stat"><small>${s[0]}</small><strong>${s[1]}</strong><span>${s[2]}</span></div>`).join("");document.getElementById("actions").innerHTML=p.actions.map(a=>`<div class="action"><div class="ico">${a[0]}</div><div><h3>${a[1]}</h3><p>${a[2]}</p><span class="tag">Menu prototipe</span></div></div>`).join("");document.getElementById("tableHead").innerHTML="<tr>"+p.heads.map(h=>`<th>${h}</th>`).join("")+"</tr>";document.getElementById("tableBody").innerHTML=p.rows.map(r=>"<tr>"+r.map((c,i)=>`<td>${i===r.length-1?`<span class="status">${c}</span>`:c}</td>`).join("")+"</tr>").join("")}
-document.getElementById("roleSelect").addEventListener("change",e=>render(e.target.value));render("ADMIN_NASIONAL");
+document.getElementById("roleSelect").addEventListener("change",e=>render(e.target.value));
+render("ADMIN_NASIONAL");
+
+// Koneksi baca data ringkasan dari Google Sheets melalui Apps Script.
+const SIMK_API_URL = "https://script.google.com/macros/s/AKfycbxz-I5uc2fY5sNsGBcq8kw7df2bYwbvZm6O01PGdNd_Fx4FgUXFW7I2dZc1kGYTmvXQoA/exec";
+
+function loadDashboardSummary() {
+  const status = document.getElementById("connectionStatus");
+  const callbackName = "simkDashboardCallback";
+
+  window[callbackName] = function(response) {
+    try {
+      if (!response || !response.ok) {
+        throw new Error(response && response.message ? response.message : "Respons server tidak valid.");
+      }
+
+      const data = response.data || {};
+      profiles.ADMIN_NASIONAL.stats = [
+        ["Sekolah", String(data.sekolah ?? 0), "Terdaftar · Google Sheets"],
+        ["Pengguna", String(data.pengguna ?? 0), "Akun · Google Sheets"],
+        ["Instrumen", String(data.instrumen ?? 0), "Data · Google Sheets"],
+        ["Siklus", String(data.siklus ?? 0), "Tahun berjalan · Google Sheets"]
+      ];
+
+      if (document.getElementById("roleSelect").value === "ADMIN_NASIONAL") {
+        render("ADMIN_NASIONAL");
+      }
+
+      status.textContent = "Terhubung ke Google Sheets. Ringkasan dashboard Admin Nasional berhasil diperbarui.";
+      status.style.background = "#ecfdf5";
+      status.style.borderColor = "#a7f3d0";
+      status.style.color = "#065f46";
+    } catch (error) {
+      status.textContent = "Koneksi merespons, tetapi data belum dapat dibaca: " + error.message;
+    } finally {
+      delete window[callbackName];
+      const oldScript = document.getElementById("simkApiScript");
+      if (oldScript) oldScript.remove();
+    }
+  };
+
+  const script = document.createElement("script");
+  script.id = "simkApiScript";
+  script.src = SIMK_API_URL + "?action=dashboardSummary&callback=" + callbackName;
+  script.onerror = function() {
+    status.textContent = "Belum berhasil terhubung ke Google Sheets. Periksa deployment Apps Script dan izin akses Web App.";
+    status.style.background = "#fff7ed";
+    status.style.borderColor = "#fed7aa";
+    status.style.color = "#9a3412";
+    delete window[callbackName];
+    script.remove();
+  };
+  document.body.appendChild(script);
+}
+
+loadDashboardSummary();
 </script>
 </body></html>
