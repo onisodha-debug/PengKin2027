@@ -63,7 +63,7 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
 .user-tab-panel.active{display:block}
 .user-tab:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
 </style>
-</head>
+<style>#ksReportModule .report-outline{background:#fff;border:1px solid #d9e2ef;border-radius:10px;padding:22px;line-height:1.6;color:#172033}#ksReportModule .report-outline h3{color:#123d76;margin:22px 0 10px}#ksReportModule .report-outline h4{color:#234f86;margin:16px 0 6px}#ksReportModule .report-outline p{text-align:justify}</style></head>
 <body>
 <header>
   <div><div class="brand">SIMKinerja Guru</div><div class="sub">Sistem Pengelolaan Kinerja Guru</div></div>
@@ -128,6 +128,27 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
       <table><thead><tr><th>ID Tim</th><th>ID Sekolah</th><th>ID Akun</th><th>Nama Anggota</th><th>Jabatan/Peran Tim</th><th>Status</th></tr></thead><tbody id="observerTableBody"><tr><td colspan="7" class="empty">Klik Muat ulang untuk membaca tim observasi.</td></tr></tbody></table>
     </div>
   </section>
+  <section class="panel module-panel" id="ksReportModule">
+    <div class="sectionhead" style="margin-top:0"><div><h2>Laporan Observasi dan Supervisi Kepala Sekolah</h2><p class="module-note">Dokumen pertanggungjawaban pelaksanaan observasi dan supervisi pembelajaran kepada Pengawas Sekolah.</p></div><button class="btn secondary" id="closeKsReport" type="button">Tutup</button></div>
+    <div class="school-form-grid">
+      <div class="field"><label for="reportSemester">Semester</label><select id="reportSemester"><option>Ganjil</option><option>Genap</option></select></div>
+      <div class="field"><label for="reportYear">Tahun Ajaran</label><input id="reportYear" value="2026/2027"></div>
+      <div class="field"><label for="reportSchoolName">Nama Sekolah</label><input id="reportSchoolName" value="Diambil dari data sekolah" readonly></div>
+      <div class="field"><label for="reportNpsn">NPSN</label><input id="reportNpsn" value="Diambil dari data sekolah" readonly></div>
+    </div>
+    <p class="module-note">Template mengikuti sistematika yang disepakati. Data yang belum tersedia akan ditandai belum lengkap dan tidak dibuat berdasarkan asumsi.</p>
+    <div class="report-outline" id="ksReportOutline">
+      <h3>BAGIAN I — BAGIAN AWAL (ADMINISTRASI)</h3><ol><li>Sampul resmi berisi judul laporan, semester/tahun ajaran, identitas sekolah, NPSN, dan identitas Kepala Sekolah.</li><li>Lembar pengesahan memuat tanda tangan Kepala Sekolah serta kolom mengetahui Pengawas Sekolah.</li><li>Kata pengantar menjelaskan tujuan penyusunan laporan, ruang lingkup kegiatan, dan ucapan terima kasih kepada pihak yang mendukung pelaksanaan observasi dan supervisi.</li><li>Daftar isi disusun berdasarkan susunan bab, subbab, dan lampiran.</li></ol>
+      <h3>BAGIAN II — BAGIAN ISI (SUBSTANSI LAPORAN)</h3>
+      <h4>BAB I. PENDAHULUAN</h4><p>Bab ini menguraikan latar belakang perlunya observasi dan supervisi pembelajaran, dasar pelaksanaan kegiatan, tujuan dan manfaat, sasaran serta jumlah guru yang menjadi objek observasi, ruang lingkup kegiatan, dan waktu pelaksanaan.</p>
+      <h4>BAB II. PELAKSANAAN DAN HASIL</h4><p>Bab ini menjelaskan tahapan pra-observasi, pelaksanaan observasi pembelajaran di kelas, dan pasca-observasi. Uraian dilengkapi rekapitulasi hasil setiap guru, nilai atau predikat sesuai instrumen yang digunakan, serta analisis temuan yang menggambarkan kekuatan praktik pembelajaran dan aspek yang masih perlu ditingkatkan.</p>
+      <h4>BAB III. TINDAK LANJUT (RTL)</h4><p>Bab ini memuat identifikasi kebutuhan pengembangan setiap guru, program pembinaan melalui coaching, KKG, pendampingan, atau bentuk pengembangan lain yang relevan, pelaksanaan dan pemantauan tindak lanjut, perkembangan yang telah dicapai, serta rekomendasi program pembinaan untuk semester berikutnya.</p>
+      <h4>BAB IV. PENUTUP</h4><p>Bab ini menyajikan kesimpulan umum mengenai pelaksanaan observasi dan supervisi, gambaran capaian serta kualitas proses pembelajaran berdasarkan data yang tersedia, dan saran untuk peningkatan mutu pembelajaran secara berkelanjutan.</p>
+      <h3>BAGIAN III — LAMPIRAN WAJIB</h3><ol><li>Administrasi: SK Tim Supervisi, program kerja supervisi, dan jadwal pelaksanaan kegiatan.</li><li>Dokumentasi: daftar hadir, catatan umpan balik, dan foto kegiatan observasi atau supervisi.</li><li>Instrumen dan rekapitulasi: lembar observasi yang telah diisi dan ditandatangani, catatan klinis, rekap nilai, serta grafik capaian.</li><li>Rekap digital: file Excel yang memuat nilai akhir, catatan klinis singkat, dan rencana tindak lanjut setiap guru.</li></ol>
+    </div>
+    <div class="modal-actions" style="margin-top:16px"><button class="btn secondary" id="previewKsReport" type="button">Pratinjau Sistematika</button><button class="btn" id="printKsReport" type="button">Cetak Template Laporan</button></div>
+    <p class="module-note" id="ksReportStatus">Template sistematika siap. Pengisian otomatis dari data observasi akan dihubungkan setelah modul sumber selesai dibangun.</p>
+  </section>
   <div class="modal-backdrop" id="userModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="userModalTitle">
     <div class="school-modal">
       <h2 id="userModalTitle">Tambah Pengguna</h2><p>Isi identitas dan penetapan peran. Password belum dikelola pada tahap ini.</p>
@@ -189,7 +210,7 @@ footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
 const profiles={
 ADMIN_NASIONAL:{name:"Admin Pengujian",title:"Dashboard Admin Nasional",desc:"Pengelolaan data sekolah, pengguna, instrumen, dan pemantauan sistem.",stats:[["Sekolah","1","Terdaftar"],["Pengguna","5","Akun dummy"],["Instrumen","0","Belum dipublikasikan"],["Siklus","0","Tahun berjalan"]],actions:[["🏫","Data Sekolah","Kelola identitas dan data sekolah."],["👥","Pengguna","Kelola akun dan penetapan peran."],["📋","Instrumen Nasional","Kelola versi instrumen dan indikator."],["📊","Monitoring Sistem","Pantau penggunaan dan status proses."]],heads:["Data","Keterangan","Status"],rows:[["UPT SMP Negeri Contoh","S001","Aktif"],["Instrumen nasional","Belum diisi","Menunggu"]]},
 PENGAWAS:{name:"Pengawas Dummy",title:"Dashboard Pengawas",desc:"Pemantauan sekolah binaan dan laporan kinerja guru.",stats:[["Sekolah Binaan","1","Terdaftar"],["Guru","2","Dalam daftar"],["Laporan","0","Belum terbit"],["Perlu Ditinjau","0","Menunggu"]],actions:[["🏫","Sekolah Binaan","Lihat sekolah yang menjadi wilayah binaan."],["📈","Progres Penilaian","Pantau kemajuan siklus setiap sekolah."],["📄","Laporan Guru","Baca laporan kinerja guru."],["✍️","Mengetahui Laporan","Akses bagian pengesahan mengetahui."]],heads:["Sekolah","Guru","Progres"],rows:[["UPT SMP Negeri Contoh","2","Belum dimulai"]]},
-KS:{name:"Kepala Sekolah Dummy",title:"Dashboard Kepala Sekolah",desc:"Pengelolaan penilaian guru dan penugasan Tim Observasi bila memenuhi ketentuan.",stats:[["Guru","2","Terdaftar"],["Tim Observasi","1","Anggota"],["Siklus Berjalan","0","Tahun ini"],["Laporan Final","0","Selesai"]],actions:[["👩‍🏫","Data Guru","Lihat dan kelola data guru sekolah."],["👁️","Penugasan Tim Observasi","Tunjuk guru sebagai anggota tim observasi jika jumlah guru sasaran lebih dari 10."],["🗓️","Jadwal Observasi","Atur jadwal observasi guru."],["📑","Validasi dan Laporan","Tinjau hasil dan finalisasi laporan."]],heads:["Guru","Mata Pelajaran","Status"],rows:[["Guru Dummy 1","Bahasa Indonesia","Belum dimulai"],["Guru Dummy 2","Bahasa Inggris","Belum dimulai"]]},
+KS:{name:"Kepala Sekolah Dummy",title:"Dashboard Kepala Sekolah",desc:"Pengelolaan penilaian guru dan penugasan Tim Observasi bila memenuhi ketentuan.",stats:[["Guru","2","Terdaftar"],["Tim Observasi","1","Anggota"],["Siklus Berjalan","0","Tahun ini"],["Laporan Final","0","Selesai"]],actions:[["👩‍🏫","Data Guru Sasaran","Lihat daftar guru yang menjadi sasaran penilaian."],["👁️","Penugasan Tim Observasi","Menu tersedia jika jumlah guru sasaran lebih dari 10."],["🗓️","Jadwal Observasi","Atur dan pantau jadwal observasi guru."],["📑","Validasi Hasil Observasi","Periksa kelengkapan dan hasil observasi."],["📘","Laporan Observasi & Supervisi KS","Susun, finalisasi, dan cetak laporan pertanggungjawaban kepada Pengawas Sekolah."]],heads:["Guru","Mata Pelajaran","Status"],rows:[["Guru Dummy 1","Bahasa Indonesia","Belum dimulai"],["Guru Dummy 2","Bahasa Inggris","Belum dimulai"]]},
 GURU:{name:"Guru Dummy 1",title:"Dashboard Guru",desc:"Pengisian tahapan kinerja dan pemantauan proses penilaian.",stats:[["Pra-observasi","Belum","Diisi guru"],["Observasi","Belum","Menunggu jadwal"],["Pasca-observasi","Belum","Menunggu"],["Laporan","Belum","Belum tersedia"]],actions:[["📝","Pra-observasi","Isi fokus praktik, kesepakatan, dan jadwal."],["📎","Unggah RPP/Modul Ajar","Unggah dokumen pembelajaran."],["💬","Refleksi dan Tindak Lanjut","Isi refleksi dan rencana perbaikan."],["📄","Laporan Kinerja","Lihat dan cetak laporan akhir."]],heads:["Tahapan","Keterangan","Status"],rows:[["Pra-observasi","Formulir belum diisi","Belum"],["Observasi","Belum ada jadwal","Belum"],["Pasca-observasi","Menunggu observasi","Belum"]]},
 TIM_OBSERVASI:{name:"Guru yang Ditugaskan",title:"Dashboard Guru — Penugasan Observer",desc:"Akses tugas observasi tambahan sesuai penugasan Kepala Sekolah.",stats:[["Penugasan","0","Observasi"],["Terjadwal","0","Menunggu"],["Selesai","0","Tahun ini"],["Perlu Dilengkapi","0","Catatan"]],actions:[["📋","Daftar Penugasan","Lihat guru yang ditugaskan."],["🗓️","Jadwal Observasi","Lihat jadwal kegiatan observasi."],["📷","Catatan dan Bukti","Isi hasil observasi serta unggah bukti."],["📤","Kirim Hasil","Sampaikan hasil kepada KS."]],heads:["Penugasan","Jadwal","Status"],rows:[["Belum ada penugasan","—","—"]]}
 };
@@ -197,8 +218,9 @@ function render(role){const p=profiles[role];document.getElementById("greeting")
 const activeSchool = role === "ADMIN_NASIONAL" && i === 0;
 const activeUser = role === "ADMIN_NASIONAL" && i === 1;
 const activeInstrument = role === "ADMIN_NASIONAL" && i === 2;
-const active = activeSchool || activeUser || activeInstrument;
-const tag = activeSchool ? "Buka Data Sekolah →" : activeUser ? "Buka Pengguna →" : activeInstrument ? "Buka Instrumen Nasional →" : "Menu prototipe";
+const activeKsReport = role === "KS" && i === 4;
+const active = activeSchool || activeUser || activeInstrument || activeKsReport;
+const tag = activeSchool ? "Buka Data Sekolah →" : activeUser ? "Buka Pengguna →" : activeInstrument ? "Buka Instrumen Nasional →" : activeKsReport ? "Buka Laporan →" : "Menu tahap berikutnya";
 const cls = active ? "action is-button" : "action";
 const tagHtml = `<span class="tag">${tag}</span>`;
 return activeSchool
@@ -207,6 +229,8 @@ return activeSchool
 ? `<button type="button" class="${cls}" data-action="open-users"><span class="ico">${a[0]}</span><span><h3>${a[1]}</h3><p>${a[2]}</p>${tagHtml}</span></button>`
 : activeInstrument
 ? `<button type="button" class="${cls}" data-action="open-instruments"><span class="ico">${a[0]}</span><span><h3>${a[1]}</h3><p>${a[2]}</p>${tagHtml}</span></button>`
+: activeKsReport
+? `<button type="button" class="${cls}" data-action="open-ks-report"><span class="ico">${a[0]}</span><span><h3>${a[1]}</h3><p>${a[2]}</p>${tagHtml}</span></button>`
 : `<div class="${cls}"><div class="ico">${a[0]}</div><div><h3>${a[1]}</h3><p>${a[2]}</p>${tagHtml}</div></div>`;
 }).join("");}
 // Modul Data Sekolah: kartu dibuat sebagai tombol yang jelas dan dapat diakses.
@@ -386,7 +410,18 @@ async function sendUserMutation(payload,message){
     }
     if(verified){
       info.textContent=message+" Perubahan sudah terbaca kembali dari Google Sheets.";
-      loadDashboardSummary();
+      function openKsReportModule(){if(document.getElementById("roleSelect").value!=="KS")return;const m=document.getElementById("ksReportModule");m.classList.add("open");m.scrollIntoView({behavior:"smooth",block:"start"});}
+document.getElementById("actions").addEventListener("click",e=>{if(e.target.closest('[data-action="open-ks-report"]'))openKsReportModule();});
+document.getElementById("closeKsReport").addEventListener("click",()=>document.getElementById("ksReportModule").classList.remove("open"));
+document.getElementById("previewKsReport").addEventListener("click",()=>document.getElementById("ksReportStatus").textContent="Pratinjau sistematika siap. Data observasi belum ditarik karena modul sumber belum dibangun.");
+document.getElementById("printKsReport").addEventListener("click",()=>{
+ const semester=document.getElementById("reportSemester").value,year=document.getElementById("reportYear").value.trim(),content=document.getElementById("ksReportOutline").innerHTML;
+ const w=window.open("","_blank");if(!w){document.getElementById("ksReportStatus").textContent="Pop-up diblokir browser. Izinkan pop-up untuk mencetak.";return;}
+ w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan Observasi dan Supervisi KS</title><style>@page{size:A4;margin:2.5cm}body{font:12pt/1.6 Georgia,serif;color:#111}h1,h2{text-align:center}h3{margin-top:24px;border-bottom:1px solid #555;padding-bottom:5px;page-break-after:avoid}h4{margin-top:16px;page-break-after:avoid}p,li{text-align:justify}.cover{height:23cm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;page-break-after:always}.cover h1{font-size:22pt}.sign{display:flex;justify-content:space-between;margin-top:60px}.sign div{width:45%;text-align:center}.sign strong{display:block;margin-top:75px;text-decoration:underline}</style></head><body><section class="cover"><h1>LAPORAN OBSERVASI DAN SUPERVISI KEPALA SEKOLAH</h1><h2>SEMESTER ${semester.toUpperCase()}<br>TAHUN AJARAN ${year}</h2><h2>IDENTITAS SEKOLAH</h2><p>Nama sekolah dan NPSN akan diisi dari database.</p><p style="margin-top:100px">DOKUMEN PERTANGGUNGJAWABAN KINERJA PEMBELAJARAN<br>KEPADA PENGAWAS SEKOLAH</p></section><h2>SISTEMATIKA LAPORAN</h2>${content}<p><em>Catatan: Cetakan ini merupakan template sistematika. Data observasi, nilai, analisis, dan lampiran otomatis belum dihubungkan.</em></p><div class="sign"><div>Kepala Sekolah<strong>Nama Kepala Sekolah</strong></div><div>Mengetahui,<br>Pengawas Sekolah<strong>Nama Pengawas</strong></div></div><script>window.onload=()=>window.print();<\/script></body></html>`);
+ w.document.close();
+});
+
+loadDashboardSummary();
       return true;
     }
     info.textContent="Perubahan belum terlihat pada pembacaan ulang. Periksa Google Sheets sebelum mencoba lagi.";
