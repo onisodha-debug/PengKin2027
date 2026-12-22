@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIMKinerja Guru</title>
+<style>
+:root{--navy:#16365c;--blue:#2563eb;--bg:#f4f7fb;--ink:#182230;--muted:#64748b;--line:#e2e8f0;--white:#fff}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:white;padding:18px 26px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font-weight:750;font-size:20px}.sub{font-size:12px;opacity:.8;margin-top:3px}
+.userbox{display:flex;align-items:center;gap:10px;font-size:13px}.avatar{width:36px;height:36px;border-radius:50%;background:#dbeafe;color:#1e40af;display:grid;place-items:center;font-weight:700}
+.wrap{max-width:1180px;margin:26px auto;padding:0 20px}.welcome{display:flex;justify-content:space-between;align-items:end;gap:15px;margin-bottom:22px}
+h1{font-size:26px;margin:0 0 5px}p{margin:0;color:var(--muted)}.rolebox{display:flex;gap:8px;align-items:center;background:white;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px}
+select{border:1px solid var(--line);border-radius:7px;padding:7px;background:white;color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0}.stat,.panel,.action{background:white;border:1px solid var(--line);border-radius:13px;padding:18px}
+.stat small{color:var(--muted)}.stat strong{display:block;font-size:27px;margin:7px 0 2px}.stat span{font-size:12px;color:var(--muted)}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:24px 0 12px}.sectionhead h2{font-size:17px;margin:0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.action{display:flex;gap:13px;align-items:flex-start;min-height:112px}.ico{width:38px;height:38px;border-radius:10px;background:#eaf1ff;color:#1d4ed8;display:grid;place-items:center;font-size:18px;flex:none}.action h3{font-size:14px;margin:1px 0 5px}.action p{font-size:12px;line-height:1.5}.tag{display:inline-block;margin-top:9px;font-size:11px;color:#1d4ed8;background:#eff6ff;padding:4px 7px;border-radius:6px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600;font-size:12px}
+.status{font-size:11px;background:#eff6ff;color:#1d4ed8;border-radius:20px;padding:4px 8px}
+footer{color:#94a3b8;text-align:center;font-size:11px;padding:30px}
+.notice{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:12px 14px;border-radius:10px;font-size:12px;margin-bottom:16px}
+@media(max-width:850px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){header{padding:15px;align-items:flex-start}.userbox{font-size:11px}.wrap{padding:0 14px}.welcome{align-items:flex-start;flex-direction:column}h1{font-size:22px}.stats,.grid{grid-template-columns:1fr}.rolebox{width:100%;justify-content:space-between}.panel{overflow:auto}}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="brand">SIMKinerja Guru</div><div class="sub">Sistem Pengelolaan Kinerja Guru</div></div>
+  <div class="userbox"><div class="avatar" id="avatar">A</div><div><strong id="userName">Admin Pengujian</strong><div id="userRole">ADMIN NASIONAL</div></div></div>
+</header>
+<main class="wrap">
+  <div class="notice">Mode prototipe tampilan. Pemilihan peran di halaman ini hanya untuk menguji dashboard; belum menjadi mekanisme login atau pembatasan akses produksi.</div>
+  <div class="welcome">
+    <div><h1 id="greeting">Dashboard Admin Nasional</h1><p id="description">Pengelolaan data dan instrumen SIMKinerja Guru.</p></div>
+    <div class="rolebox"><label for="roleSelect">Pratinjau dashboard</label><select id="roleSelect">
+      <option value="ADMIN_NASIONAL">Admin Nasional</option><option value="PENGAWAS">Pengawas</option><option value="KS">Kepala Sekolah</option><option value="GURU">Guru</option><option value="TIM_OBSERVASI">Tim Observasi</option>
+    </select></div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="sectionhead"><h2 id="quickTitle">Menu utama</h2></div>
+  <div class="grid" id="actions"></div>
+  <div class="sectionhead"><h2 id="tableTitle">Ringkasan data</h2></div>
+  <section class="panel"><table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></section>
+</main>
+<footer>SIMKinerja Guru · Prototipe antarmuka</footer>
+<script>
+const profiles={
+ADMIN_NASIONAL:{name:"Admin Pengujian",title:"Dashboard Admin Nasional",desc:"Pengelolaan data induk, instrumen, dan pemantauan sistem.",stats:[["Sekolah","1","Terdaftar"],["Pengguna","5","Akun dummy"],["Instrumen","0","Belum dipublikasikan"],["Siklus","0","Tahun berjalan"]],actions:[["🏫","Data Sekolah","Kelola identitas dan data sekolah."],["👥","Pengguna","Kelola akun dan penetapan peran."],["📋","Instrumen Nasional","Kelola versi instrumen dan indikator."],["📊","Monitoring Sistem","Pantau penggunaan dan status proses."]],heads:["Data","Keterangan","Status"],rows:[["UPT SMP Negeri Contoh","S001","Aktif"],["Instrumen nasional","Belum diisi","Menunggu"]]},
+PENGAWAS:{name:"Pengawas Dummy",title:"Dashboard Pengawas",desc:"Pemantauan sekolah binaan dan laporan kinerja guru.",stats:[["Sekolah Binaan","1","Terdaftar"],["Guru","2","Dalam daftar"],["Laporan","0","Belum terbit"],["Perlu Ditinjau","0","Menunggu"]],actions:[["🏫","Sekolah Binaan","Lihat sekolah yang menjadi wilayah binaan."],["📈","Progres Penilaian","Pantau kemajuan siklus setiap sekolah."],["📄","Laporan Guru","Baca laporan kinerja guru."],["✍️","Mengetahui Laporan","Akses bagian pengesahan mengetahui."]],heads:["Sekolah","Guru","Progres"],rows:[["UPT SMP Negeri Contoh","2","Belum dimulai"]]},
+KS:{name:"Kepala Sekolah Dummy",title:"Dashboard Kepala Sekolah",desc:"Pengelolaan tim observasi, pelaksanaan, dan validasi penilaian.",stats:[["Guru","2","Terdaftar"],["Tim Observasi","1","Anggota"],["Siklus Berjalan","0","Tahun ini"],["Laporan Final","0","Selesai"]],actions:[["👩‍🏫","Data Guru","Lihat dan kelola data guru sekolah."],["👁️","Tim Observasi","Tetapkan anggota tim observasi."],["🗓️","Jadwal Observasi","Atur jadwal observasi guru."],["📑","Validasi dan Laporan","Tinjau hasil dan finalisasi laporan."]],heads:["Guru","Mata Pelajaran","Status"],rows:[["Guru Dummy 1","Bahasa Indonesia","Belum dimulai"],["Guru Dummy 2","Bahasa Inggris","Belum dimulai"]]},
+GURU:{name:"Guru Dummy 1",title:"Dashboard Guru",desc:"Pengisian tahapan kinerja dan pemantauan proses penilaian.",stats:[["Pra-observasi","Belum","Diisi guru"],["Observasi","Belum","Menunggu jadwal"],["Pasca-observasi","Belum","Menunggu"],["Laporan","Belum","Belum tersedia"]],actions:[["📝","Pra-observasi","Isi fokus praktik, kesepakatan, dan jadwal."],["📎","Unggah RPP/Modul Ajar","Unggah dokumen pembelajaran."],["💬","Refleksi dan Tindak Lanjut","Isi refleksi dan rencana perbaikan."],["📄","Laporan Kinerja","Lihat dan cetak laporan akhir."]],heads:["Tahapan","Keterangan","Status"],rows:[["Pra-observasi","Formulir belum diisi","Belum"],["Observasi","Belum ada jadwal","Belum"],["Pasca-observasi","Menunggu observasi","Belum"]]},
+TIM_OBSERVASI:{name:"Observer Dummy",title:"Dashboard Tim Observasi",desc:"Pelaksanaan observasi dan pencatatan bukti praktik pembelajaran.",stats:[["Penugasan","0","Observasi"],["Terjadwal","0","Menunggu"],["Selesai","0","Tahun ini"],["Perlu Dilengkapi","0","Catatan"]],actions:[["📋","Daftar Penugasan","Lihat guru yang ditugaskan."],["🗓️","Jadwal Observasi","Lihat jadwal kegiatan observasi."],["📷","Catatan dan Bukti","Isi hasil observasi serta unggah bukti."],["📤","Kirim Hasil","Sampaikan hasil kepada KS."]],heads:["Penugasan","Jadwal","Status"],rows:[["Belum ada penugasan","—","—"]]}
+};
+function render(role){const p=profiles[role];document.getElementById("greeting").textContent=p.title;document.getElementById("description").textContent=p.desc;document.getElementById("userName").textContent=p.name;document.getElementById("userRole").textContent=role.replaceAll("_"," ");document.getElementById("avatar").textContent=p.name[0];document.getElementById("stats").innerHTML=p.stats.map(s=>`<div class="stat"><small>${s[0]}</small><strong>${s[1]}</strong><span>${s[2]}</span></div>`).join("");document.getElementById("actions").innerHTML=p.actions.map(a=>`<div class="action"><div class="ico">${a[0]}</div><div><h3>${a[1]}</h3><p>${a[2]}</p><span class="tag">Menu prototipe</span></div></div>`).join("");document.getElementById("tableHead").innerHTML="<tr>"+p.heads.map(h=>`<th>${h}</th>`).join("")+"</tr>";document.getElementById("tableBody").innerHTML=p.rows.map(r=>"<tr>"+r.map((c,i)=>`<td>${i===r.length-1?`<span class="status">${c}</span>`:c}</td>`).join("")+"</tr>").join("")}
+document.getElementById("roleSelect").addEventListener("change",e=>render(e.target.value));render("ADMIN_NASIONAL");
+</script>
+</body></html>
