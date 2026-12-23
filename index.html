@@ -946,6 +946,12 @@ async function loadGuruDashboard(){
   STATE.activeWorkflow=wf;
   renderGuruStepper(wf);
   renderGuruIndicators(wf.siklus?.indikatorKode||"",wf.siklus?.fokusPerilaku||[]);
+  document.getElementById("gpNip").value=wf.guru?.nip||"";
+  document.getElementById("gpNuptk").value=wf.guru?.nuptk||"";
+  document.getElementById("gpStatus").value=wf.guru?.statusKepegawaian||"";
+  document.getElementById("gpGol").value=wf.guru?.pangkatGolongan||"";
+  document.getElementById("gpJenis").value=wf.guru?.jenisPtk||"";
+  document.getElementById("gpJenjang").value=wf.guru?.jenjangTugas||wf.school?.jenjang||"";
   document.getElementById("gMapel").value=wf.pra?.mapel||wf.guru?.mapel||"";
   document.getElementById("gKelas").value=wf.pra?.kelas||wf.guru?.kelasTugas||"";
   document.getElementById("gMateri").value=wf.pra?.materiTopik||"";
@@ -1012,6 +1018,45 @@ function renderFocusChoices(code,selectedFocus){
   });
 }
 
+document.getElementById("saveGuruProfileBtn").addEventListener("click",async()=>{
+  const btn=document.getElementById("saveGuruProfileBtn");btn.disabled=true;
+  try{
+    const res=await postApi({
+      action:"updateGuru",
+      guruId:STATE.user?.guruId||"",
+      guru:{
+        nip:document.getElementById("gpNip").value.trim(),
+        nuptk:document.getElementById("gpNuptk").value.trim(),
+        statusKepegawaian:document.getElementById("gpStatus").value.trim(),
+        pangkatGolongan:document.getElementById("gpGol").value.trim(),
+        jenisPtk:document.getElementById("gpJenis").value.trim(),
+        jenjangTugas:document.getElementById("gpJenjang").value,
+        mapel:document.getElementById("gMapel").value.trim(),
+        kelasTugas:document.getElementById("gKelas").value.trim()
+      }
+    });
+    if(!res.ok)throw new Error(res.message);
+    toast("Profil guru berhasil disimpan!");
+    await loadGuruDashboard();
+  }catch(e){toast(e.message,"err");}
+  finally{btn.disabled=false;}
+});
+document.getElementById("ksAddGuruBtn").addEventListener("click",()=>{
+  openAdminModal("Tambah Akun Guru Sekolah",`
+    <div class="form-grid">
+      <div class="field full"><label>Nama Lengkap Guru</label><input name="nama" required></div>
+      <div class="field"><label>NIP (untuk login)</label><input name="nip" inputmode="numeric" required></div>
+      <div class="field"><label>Email (opsional)</label><input name="email" type="email"></div>
+    </div>
+    <p style="margin:8px 0 0;font-size:12px;color:var(--muted)">Password awal otomatis <code>admin</code> (wajib diganti saat login pertama). Baris di sheet <code>GURU</code> otomatis tersinkron.</p>
+  `,async data=>{
+    const r=await postApi({action:"addUser",user:{nama:data.nama,nip:data.nip,email:data.email,role:"GURU",sekolahId:STATE.user?.sekolahId||""}});
+    if(!r.ok)throw new Error(r.message);
+    toast("Akun guru berhasil ditambahkan!");
+    await loadKsDashboard();
+    await refreshSummary();
+  });
+});
 document.getElementById("saveGuruSetupBtn").addEventListener("click",async()=>{
   const ind=document.querySelector('input[name="gIndikator"]:checked');
   const fokus=Array.from(document.querySelectorAll('input[name="gFokus"]:checked')).map(x=>x.value);
