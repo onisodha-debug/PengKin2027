@@ -421,6 +421,8 @@ th{font-size:11.5px;color:var(--muted);font-weight:700;text-transform:uppercase;
         <div class="toolbar">
           <input class="search-input" id="ksSearch" type="search" placeholder="Cari nama guru atau mata pelajaran...">
           <button class="btn secondary" id="ksPrintRecapBtn" type="button">🖨 Cetak Rekap 1 Sekolah</button>
+          <button class="btn" id="ksFinalReportBtn" type="button">📘 Laporan Final Sekolah</button>
+          <button class="btn secondary" id="ksExportCsvBtn" type="button">📊 Unduh Rekap Excel (.csv)</button>
           <button class="btn secondary" id="ksRefreshBtn" type="button">↻ Muat Ulang Daftar Guru</button>
         </div>
         <div style="font-size:12.5px;color:var(--muted);margin-bottom:14px">
@@ -1238,6 +1240,28 @@ document.getElementById("ksPrintRecapBtn").addEventListener("click",async()=>{
   const pengNip=(signers&&signers.pengawas&&signers.pengawas.nip)||"";
   printSchoolRecapReport(schName,npsn,ksName,ksNip,pengName,pengNip,STATE.teachers);
 });
+document.getElementById("ksFinalReportBtn").addEventListener("click",async()=>{
+  if(!STATE.teachers.length)return toast("Belum ada data guru.","err");
+  const belum=STATE.teachers.filter(t=>!t.selesaiSemua);
+  if(belum.length){
+    return toast(`Laporan Final terkunci: ${STATE.teachers.length-belum.length}/${STATE.teachers.length} guru selesai. Lengkapi dulu ${belum.length} guru lagi.`,"err");
+  }
+  try{
+    const data=await jsonp("schoolFinalReport",{sekolahId:STATE.user?.sekolahId||""});
+    const html=buildFinalSchoolReportHtml(data);
+    STATE.lastReportHtml=html;
+    document.getElementById("modalReportContent").innerHTML=`<div class="report-paper">${html}</div>`;
+    document.getElementById("reportModalBg").classList.add("open");
+  }catch(e){toast(e.message,"err");}
+});
+document.getElementById("ksExportCsvBtn").addEventListener("click",async()=>{
+  if(!STATE.teachers.length)return toast("Belum ada data guru untuk diekspor.","err");
+  try{
+    const data=await jsonp("schoolFinalReport",{sekolahId:STATE.user?.sekolahId||""});
+    downloadSchoolCsv(data);
+    toast("File rekap Excel (.csv) berhasil diunduh!");
+  }catch(e){toast(e.message,"err");}
+});
 document.getElementById("wsCloseBtn").addEventListener("click",()=>document.getElementById("ksWorkspace").style.display="none");
 
 async function openKsWorkspace(guruId){
@@ -1604,6 +1628,167 @@ function buildNarrativeReportHtml(wf,indObj){
       <div>Mengetahui,<br>Pengawas Sekolah<div class="sign-space"></div><strong>${esc(pengName)}</strong><br><small>NIP. ${esc((wf.pengawas&&wf.pengawas.nip)||"—")}</small></div>
       <div>Kademangan, ${esc(formatDateIndo(new Date().toISOString()))}<br>Kepala Sekolah<div class="sign-space"></div><strong>${esc(ksName)}</strong><br><small>NIP. ${esc((wf.ks&&wf.ks.nip)||"—")}</small></div>
     </div>`;
+}
+
+function downloadSchoolCsv(data){
+  const rows=[["No","ID Guru","Nama Guru","NIP","Mapel","Kelas","Indikator","RPP","Pra","Obs","Pasca","Status","Predikat","Efektif","Belum Efektif","Belum","Catatan Klinis","RTL","Link RPP","Link Bukti"]];
+  (data.teachers||[]).forEach((t,i)=>{
+    const rtl=Array.isArray(t.rtlPilihan)?t.rtlPilihan.join("; "):"";
+    const bukti=t.evidenceLink||t.evidenceUrl||"";
+    rows.push([i+1,t.guruId,t.nama,t.nip||"",t.mapel||"",t.kelas||"",t.indikatorKode?t.indikatorKode+" "+t.indikatorNama:"",t.hasRpp?"Ya":"Belum",t.hasPra?"Ya":"Belum",t.hasObs?"Ya":"Belum",t.hasPasca?"Ya":"Belum",t.statusLabel||"",t.predikat||"",t.efektifCount||0,t.belumEfektifCount||0,t.belumCount||0,(t.rekomendasiKs||t.catatanObs||"").replace(/\s+/g," "),rtl,t.rppUrl||"",bukti]);
+  });
+  const csv=rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\r\n");
+  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=`Rekap_Final_${(data.school?.namaSekolah||"Sekolah").replace(/[^a-zA-Z0-9_-]+/g,"_")}.csv`;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+
+function buildFinalSchoolReportHtml(data){
+  const s=data.school||{};
+  const ks=data.ks||{nama:STATE.user?.nama||"Kepala Sekolah",nip:STATE.user?.nip||""};
+  const peng=data.pengawas||{nama:"Belum ditetapkan",nip:""};
+  const ts=data.teachers||[];
+  const obsTeam=data.observers||[];
+  const sum=data.summary||{total:ts.length,selesai:ts.filter(x=>x.selesaiSemua).length};
+  const tahun=String(new Date().getFullYear());
+  const tglCetak=formatDateIndo(new Date().toISOString());
+
+  const totalEff=ts.reduce((a,b)=>a+(b.efektifCount||0),0);
+  const totalBelEf=ts.reduce((a,b)=>a+(b.belumEfektifCount||0),0);
+  const totalBel=ts.reduce((a,b)=>a+(b.belumCount||0),0);
+  const predCounts={};
+  ts.forEach(t=>{predCounts[t.predikat||"Belum Dinilai"]=(predCounts[t.predikat||"Belum Dinilai"]||0)+1;});
+
+  const recapRows=ts.map((t,i)=>`<tr>
+    <td style="text-align:center">${i+1}</td>
+    <td><strong>${esc(t.nama)}</strong><br><small style="color:#475569">NIP. ${esc(t.nip||"—")}</small></td>
+    <td>${esc(t.mapel||"—")} / ${esc(t.kelas||"—")}</td>
+    <td>${esc(t.indikatorKode?t.indikatorKode+" "+t.indikatorNama:"Belum memilih")}</td>
+    <td style="text-align:center">${t.selesaiSemua?"✓":"Proses"}</td>
+    <td><strong>${esc(t.predikat||"—")}</strong><br><small style="color:#475569">E:${t.efektifCount||0} · BE:${t.belumEfektifCount||0} · B:${t.belumCount||0}</small></td>
+    <td>${esc(t.rekomendasiKs||t.catatanObs||t.catatanPasca||"—")}</td>
+  </tr>`).join("")||'<tr><td colspan="7" style="text-align:center">Belum ada data guru.</td></tr>';
+
+  const obsTeamRows=obsTeam.length?obsTeam.map((o,i)=>`<tr>
+    <td style="text-align:center">${i+1}</td><td>${esc(o.timId)}</td><td>${esc(o.nama)}</td><td>${esc(o.peranTim||"Anggota Tim")}</td><td>Aktif</td>
+  </tr>`).join(""):`<tr><td colspan="5" style="text-align:center;color:#64748b">Belum ada penunjukan Tim Observasi aktif (kuota minimal 10 guru aktif).</td></tr>`;
+
+  const lampRows=ts.map((t,i)=>{
+    const rppLink=t.rppUrl?`<a href="${esc(t.rppUrl)}" target="_blank" rel="noopener">Buka RPP</a>`:"—";
+    const evUrl=t.evidenceLink||t.evidenceUrl||"";
+    const evLink=evUrl?`<a href="${esc(evUrl)}" target="_blank" rel="noopener">Buka Bukti</a>`:"—";
+    const rtlTxt=Array.isArray(t.rtlPilihan)&&t.rtlPilihan.length?t.rtlPilihan.join("; "):"—";
+    return `<tr>
+      <td style="text-align:center">${i+1}</td>
+      <td><strong>${esc(t.nama)}</strong><br><small style="color:#475569">NIP. ${esc(t.nip||"—")}</small></td>
+      <td>${esc(t.jadwal||"—")} ${t.waktu?("· "+esc(t.waktu)):""} ${t.ruang?("· "+esc(t.ruang)):""}</td>
+      <td>${rppLink}</td>
+      <td>${evLink}</td>
+      <td>${esc(rtlTxt)}</td>
+    </tr>`;
+  }).join("");
+
+  const pAwal=`Penyusunan laporan final observasi dan supervisi pembelajaran di ${esc(s.namaSekolah||"Satuan Pendidikan")} tahun penilaian ${tahun} merupakan bentuk pertanggungjawaban resmi Kepala Sekolah kepada Pengawas Sekolah Kecamatan Kademangan melalui platform KI DEMANG. Seluruh guru sasaran sebanyak ${sum.total} orang telah menyelesaikan tahapan pengelolaan kinerja sesuai ketentuan Peraturan Direktur Jenderal Guru dan Tenaga Kependidikan Nomor 7607/B.B1/HK.03/2023. Dokumen ini memuat substansi utama berbasis data tanpa menyisipkan dokumen mentah RPP maupun foto dokumentasi di dalam batang laporan, karena seluruh tautan arsip digital dan instrumen pendukung telah dipisahkan ke bagian Lampiran Wajib agar kompilasi evaluasi tingkat kecamatan berjalan tertib, objektif, dan terukur.`;
+
+  const pBab1=`Dasar pelaksanaan supervisi akademik ini berpijak pada kebijakan pengelolaan kinerja guru dan kepala sekolah yang menekankan kualitas pembelajaran di kelas sebagai pusat perbaikan layanan pendidikan. Tujuan utama penyusunan laporan final adalah menyajikan gambaran komprehensif mengenai kesiapan perencanaan, dinamika pelaksanaan observasi, efektivitas perilaku mengajar yang teramati, serta komitmen tindak lanjut seluruh guru di ${esc(s.namaSekolah||"sekolah binaan")}. Sasaran kegiatan mencakup ${sum.total} guru aktif dengan tingkat penyelesaian penuh mencapai ${sum.selesai} dari ${sum.total} orang (${sum.total?Math.round(sum.selesai/sum.total*100):0}%), sehingga setiap keputusan pembinaan pada semester berikutnya dapat disusun secara proporsional dan berbasis bukti faktual.`;
+
+  const pBab2=`Pelaksanaan observasi dan supervisi di ${esc(s.namaSekolah||"sekolah binaan")} ditempuh melalui tiga tahapan terpadu, yakni dialog pra-observasi berbasis alur coaching TIRTA untuk menyelaraskan tujuan dan kesepakatan fokus indikator, pengamatan langsung di ruang kelas dengan rubrik resmi tiga skala capaian, serta percakapan reflektif pasca-observasi untuk merumuskan komitmen perbaikan. Dari keseluruhan butir perilaku yang tercatat pada sistem, terhimpun ${totalEff} capaian berkategori Efektif, ${totalBelEf} kategori Belum Efektif, dan ${totalBel} kategori Belum Dilakukan. Distribusi predikat akhir guru menunjukkan ${Object.entries(predCounts).map(([k,v])=>`${k}: ${v} guru`).join(", ") || "belum ada rekap predikat"}. Pola temuan ini mengindikasikan bahwa sebagian besar pendidik telah memahami arah indikator pilihan, namun penguatan konsistensi umpan balik formatif, pengelolaan alokasi waktu diskusi, serta penyesuaian strategi diferensiasi tetap menjadi prioritas pendampingan akademik.`;
+
+  const pBab3=`Berdasarkan analisis capaian seluruh guru, program tindak lanjut (RTL) di ${esc(s.namaSekolah||"sekolah binaan")} diarahkan pada penguatan komunitas belajar internal sekolah, diskusi sejawat terfokus (KKG/MGMP), serta coaching individual bagi guru yang masih memerlukan penajaman pada fokus perilaku tertentu. Kepala Sekolah bersama Tim Observasi (apabila kuota terpenuhi) menetapkan pendampingan berkala terhadap perangkat ajar dan strategi kelas sebelum siklus berikutnya dimulai. Untuk rekomendasi semester mendatang, Pengawas Sekolah dan satuan pendidikan disarankan menyelaraskan kalender supervisi dengan agenda refleksi rutin, memperkaya bank bukti faktual yang terdokumentasi rapi di Google Drive, serta memantau konsistensi penerapan komitmen pasca-observasi secara berkelanjutan.`;
+
+  const pBab4=`Secara keseluruhan, pelaksanaan observasi dan supervisi kinerja pembelajaran di ${esc(s.namaSekolah||"sekolah binaan")} pada tahun penilaian ${tahun} telah berjalan sesuai sistematika dan mencapai tingkat penyelesaian penuh (${sum.selesai}/${sum.total} guru). Capaian positif yang telah diraih hendaknya dipertahankan dan disebarluaskan sebagai praktik baik antar-guru, sementara catatan perbaikan yang teridentifikasi pada tabel rekap harus menjadi agenda pembinaan prioritas pada periode berikutnya. Demikian laporan final ini disusun sebagai dokumen pertanggungjawaban kinerja pembelajaran untuk dipergunakan sebagaimana mestinya.`;
+
+  const pPengantar=`Puji syukur ke hadirat Tuhan Yang Maha Esa atas limpahan rahmat dan karunia-Nya sehingga Laporan Final Observasi dan Supervisi Pembelajaran ${esc(s.namaSekolah||"Satuan Pendidikan")} Tahun Penilaian ${tahun} dapat diselesaikan tepat waktu. Laporan ini disusun sebagai wujud akuntabilitas kepemimpinan pembelajaran Kepala Sekolah dalam mendampingi guru meningkatkan kualitas praktik mengajar di kelas. Ucapan terima kasih kami sampaikan kepada Pengawas Sekolah Kecamatan Kademangan atas arahan dan pembinaannya, serta kepada seluruh dewan guru atas keterbukaan dalam proses refleksi profesional.`;
+
+  const pageBreak=`<div style="page-break-before:always;break-before:page"></div>`;
+
+  return `
+    <!-- 1. COVER RESMI -->
+    <div style="text-align:center;padding:56px 24px;border:3px double #0f172a;border-radius:12px">
+      <div style="font-family:var(--font);font-size:13px;letter-spacing:.18em;color:#1d4ed8;font-weight:800">KI DEMANG · KECAMATAN KADEMANGAN</div>
+      <div style="margin-top:26px;font-size:14px;color:#475569;font-weight:700">DOKUMEN PERTANGGUNGJAWABAN KINERJA PEMBELAJARAN</div>
+      <h1 style="margin:14px 0 10px;font-size:26px;line-height:1.25;color:#0f172a">LAPORAN FINAL OBSERVASI &amp; SUPERVISI<br>KEPALA SEKOLAH</h1>
+      <div style="margin:24px auto;max-width:460px;padding:18px;background:#f8fafc;border-radius:10px;border:1px solid #cbd5e1;font-family:var(--font)">
+        <div style="font-size:19px;font-weight:800;color:#0f172a">${esc(s.namaSekolah||"Satuan Pendidikan")}</div>
+        <div style="margin-top:6px;font-size:13px;color:#475569">NPSN: <strong>${esc(s.npsn||"—")}</strong> · Jenjang: <strong>${esc(s.jenjang||"—")}</strong></div>
+        <div style="margin-top:4px;font-size:13px;color:#475569">Kecamatan ${esc(s.kecamatan||"Kademangan")}, ${esc(s.kabupatenKota||"Kabupaten Blitar")}</div>
+      </div>
+      <div style="margin-top:34px;font-size:13px;color:#334155">Tahun Penilaian: <strong>${esc(tahun)}</strong> · Sasaran Guru: <strong>${sum.total} Orang</strong> · Dicetak: <strong>${esc(tglCetak)}</strong></div>
+      <div style="margin-top:48px;font-size:12px;color:#64748b">© 2027 SONY YUDHA PRISTIWANTO, Pengawas Sekolah</div>
+    </div>
+
+    ${pageBreak}
+
+    <!-- LEMBAR PENGESAHAN -->
+    <h2 style="text-align:center;border-bottom:2px solid #0f172a;padding-bottom:10px">LEMBAR PENGESAHAN</h2>
+    <p style="text-align:justify;line-height:1.8">${pAwal}</p>
+    <div class="sign-grid" style="margin-top:48px">
+      <div>Mengetahui,<br>Pengawas Sekolah<div class="sign-space"></div><strong>${esc(peng.nama||"Belum ditetapkan")}</strong><br><small>NIP. ${esc(peng.nip||"—")}</small></div>
+      <div>Kademangan, ${esc(tglCetak)}<br>Kepala Sekolah<div class="sign-space"></div><strong>${esc(ks.nama||"Kepala Sekolah")}</strong><br><small>NIP. ${esc(ks.nip||"—")}</small></div>
+    </div>
+
+    ${pageBreak}
+
+    <!-- KATA PENGANTAR & DAFTAR ISI -->
+    <h3>KATA PENGANTAR</h3>
+    <p style="text-align:justify;line-height:1.75">${pPengantar}</p>
+    <h3 style="margin-top:28px">DAFTAR ISI</h3>
+    <table>
+      <thead><tr><th>Bagian</th><th>Uraian Sistematika Laporan</th><th style="width:18%">Keterangan</th></tr></thead>
+      <tbody>
+        <tr><td>Bagian Awal</td><td>Cover Resmi, Lembar Pengesahan, Kata Pengantar &amp; Daftar Isi</td><td>Halaman Awal</td></tr>
+        <tr><td>BAB I</td><td>Pendahuluan (Dasar, Tujuan &amp; Sasaran Guru)</td><td>Substansi</td></tr>
+        <tr><td>BAB II</td><td>Pelaksanaan &amp; Hasil (Tahapan, Rekap Predikat &amp; Analisis Temuan)</td><td>Substansi</td></tr>
+        <tr><td>BAB III</td><td>Tindak Lanjut (RTL, Pembinaan &amp; Rekomendasi)</td><td>Substansi</td></tr>
+        <tr><td>BAB IV</td><td>Penutup (Simpulan Capaian &amp; Saran)</td><td>Substansi</td></tr>
+        <tr><td>Lampiran</td><td>Administrasi, Dokumentasi (Tautan RPP &amp; Bukti), Instrumen &amp; Rekap</td><td>Arsip Digital</td></tr>
+      </tbody>
+    </table>
+
+    ${pageBreak}
+
+    <!-- BAGIAN ISI -->
+    <h3>BAB I. PENDAHULUAN</h3>
+    <p style="text-align:justify;line-height:1.75">${pBab1}</p>
+
+    <h3>BAB II. PELAKSANAAN DAN HASIL OBSERVASI</h3>
+    <p style="text-align:justify;line-height:1.75">${pBab2}</p>
+    <table>
+      <thead><tr><th>No</th><th>Nama Guru &amp; NIP</th><th>Mapel / Kelas</th><th>Indikator</th><th>Status</th><th>Predikat Akhir</th><th>Catatan Klinis / Rekomendasi</th></tr></thead>
+      <tbody>${recapRows}</tbody>
+    </table>
+
+    <h3>BAB III. TINDAK LANJUT (RTL)</h3>
+    <p style="text-align:justify;line-height:1.75">${pBab3}</p>
+
+    <h3>BAB IV. PENUTUP</h3>
+    <p style="text-align:justify;line-height:1.75">${pBab4}</p>
+
+    <div class="sign-grid">
+      <div>Mengetahui,<br>Pengawas Sekolah<div class="sign-space"></div><strong>${esc(peng.nama||"Belum ditetapkan")}</strong><br><small>NIP. ${esc(peng.nip||"—")}</small></div>
+      <div>Kademangan, ${esc(tglCetak)}<br>Kepala Sekolah<div class="sign-space"></div><strong>${esc(ks.nama||"Kepala Sekolah")}</strong><br><small>NIP. ${esc(ks.nip||"—")}</small></div>
+    </div>
+
+    ${pageBreak}
+
+    <!-- LAMPIRAN WAJIB -->
+    <h3>LAMPIRAN WAJIB (ARSIP BUKTI FISIK &amp; DIGITAL)</h3>
+    <h4>Lampiran A. Administrasi &amp; Tim Observasi Sekolah</h4>
+    <table>
+      <thead><tr><th>No</th><th>ID Tim</th><th>Nama Anggota</th><th>Peran</th><th>Status</th></tr></thead>
+      <tbody>${obsTeamRows}</tbody>
+    </table>
+    <h4>Lampiran B. Dokumentasi &amp; Tautan Arsip Per Guru (RPP &amp; Bukti Tanpa Disematkan di Isi)</h4>
+    <table>
+      <thead><tr><th>No</th><th>Nama Guru &amp; NIP</th><th>Jadwal / Ruang</th><th>RPP / Modul Ajar</th><th>Foto / Video</th><th>RTL Pilihan</th></tr></thead>
+      <tbody>${lampRows}</tbody>
+    </table>
+    <p style="font-size:12px;color:#475569;margin-top:10px"><em>Catatan:</em> Untuk kompilasi rekap nilai, catatan klinis singkat, dan RTL di tingkat kecamatan, gunakan tombol <strong>Unduh Rekap Excel (.csv)</strong> pada dashboard Kepala Sekolah.</p>
+  `;
 }
 
 function printReportWindow(html,guruName){
