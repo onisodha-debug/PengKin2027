@@ -687,19 +687,29 @@ async function postApi(payload){
     headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},
     body:new URLSearchParams({payload:JSON.stringify(full)})
   });
-  for(let i=0;i<22;i++){
-    await new Promise(r=>setTimeout(r,750));
-    const res=await new Promise((resolve,reject)=>{
-      const cb="mut_"+Date.now()+"_"+Math.random().toString(36).slice(2,6);
-      const sc=document.createElement("script");
-      window[cb]=x=>{delete window[cb];sc.remove();resolve(x);};
-      sc.onerror=()=>{delete window[cb];sc.remove();reject(new Error("Gagal membaca konfirmasi server."));};
-      sc.src=API_URL+"?action=mutationStatus&requestId="+encodeURIComponent(requestId)+"&callback="+cb+"&_="+Date.now();
-      document.body.appendChild(sc);
-    });
-    if(res&&!res.pending)return res;
+  const delays=[900,1000,1200,1400,1600,1800,2000,2200,2200,2200,2200,2200,2200,2200,2200,2200,2200,2200];
+  let lastErr=null;
+  for(let i=0;i<delays.length;i++){
+    await new Promise(r=>setTimeout(r,delays[i]));
+    try{
+      const res=await new Promise((resolve,reject)=>{
+        const cb="mut_"+Date.now()+"_"+Math.random().toString(36).slice(2,6);
+        const sc=document.createElement("script");
+        const timer=setTimeout(()=>{if(window[cb]){delete window[cb];sc.remove();}reject(new Error("timeout"));},10000);
+        window[cb]=x=>{clearTimeout(timer);delete window[cb];sc.remove();resolve(x);};
+        sc.onerror=()=>{clearTimeout(timer);delete window[cb];sc.remove();reject(new Error("script_error"));};
+        sc.src=API_URL+"?action=mutationStatus&requestId="+encodeURIComponent(requestId)+"&callback="+cb+"&_="+Date.now();
+        document.body.appendChild(sc);
+      });
+      if(res&&!res.pending)return res;
+    }catch(e){
+      lastErr=e;
+    }
   }
-  throw new Error("Server belum mengonfirmasi penyimpanan. Silakan muat ulang.");
+  if(payload&&payload.action==="login"){
+    throw new Error("Koneksi ke server terputus saat login (sinyal/blokir script di HP). Coba ganti Wi-Fi/data seluler atau matikan ad-blocker.");
+  }
+  throw new Error("Server belum mengonfirmasi penyimpanan ("+(lastErr?lastErr.message:"timeout")+"). Silakan muat ulang.");
 }
 function readFileBase64(file){
   return new Promise((res,rej)=>{
