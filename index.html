@@ -367,6 +367,20 @@ th{font-size:11.5px;color:var(--muted);font-weight:700;text-transform:uppercase;
       <div class="stepper" id="guruStepper"></div>
 
       <div class="glass" style="margin-bottom:18px">
+        <h3 style="margin:0 0 4px">0. Lengkapi Data Profil Guru</h3>
+        <p style="margin:0 0 12px;font-size:13px;color:var(--muted)">Lengkapi NIP, NUPTK, status kepegawaian, pangkat/golongan, jenis PTK, dan jenjang tugas Anda.</p>
+        <div class="form-grid">
+          <div class="field"><label for="gpNip">NIP</label><input id="gpNip" inputmode="numeric" placeholder="18 digit NIP"></div>
+          <div class="field"><label for="gpNuptk">NUPTK</label><input id="gpNuptk" inputmode="numeric" placeholder="16 digit NUPTK"></div>
+          <div class="field"><label for="gpStatus">Status Kepegawaian</label><input id="gpStatus" placeholder="PNS / PPPK / GTY"></div>
+          <div class="field"><label for="gpGol">Pangkat / Golongan</label><input id="gpGol" placeholder="III/c, IX, dll"></div>
+          <div class="field"><label for="gpJenis">Jenis PTK</label><input id="gpJenis" placeholder="Guru Mapel / Guru Kelas"></div>
+          <div class="field"><label for="gpJenjang">Jenjang Tugas</label><select id="gpJenjang"><option value="">— Pilih —</option><option>SD</option><option>SMP</option><option>SMA</option><option>TK</option></select></div>
+        </div>
+        <button class="btn sm" id="saveGuruProfileBtn" type="button">💾 Simpan Profil Guru</button>
+      </div>
+
+      <div class="glass" style="margin-bottom:18px">
         <h3 style="margin:0 0 4px">1. Pilih Indikator & Sub-Indikator (Fokus Perilaku)</h3>
         <p style="margin:0 0 12px;font-size:13px;color:var(--muted)">Sesuai Perdirjen GTK No. 7607/B.B1/HK.03/2023, pilih <strong>1 indikator</strong> dan <strong>1–3 fokus perilaku</strong> yang akan diamati.</p>
         <div id="guruIndicatorArea">Memuat indikator resmi...</div>
@@ -423,6 +437,7 @@ th{font-size:11.5px;color:var(--muted);font-weight:700;text-transform:uppercase;
           <button class="btn secondary" id="ksPrintRecapBtn" type="button">🖨 Cetak Rekap 1 Sekolah</button>
           <button class="btn" id="ksFinalReportBtn" type="button">📘 Laporan Final Sekolah</button>
           <button class="btn secondary" id="ksExportCsvBtn" type="button">📊 Unduh Rekap Excel (.csv)</button>
+          <button class="btn sm" id="ksAddGuruBtn" type="button">＋ Tambah Akun Guru</button>
           <button class="btn secondary" id="ksRefreshBtn" type="button">↻ Muat Ulang Daftar Guru</button>
         </div>
         <div style="font-size:12.5px;color:var(--muted);margin-bottom:14px">
@@ -1226,14 +1241,14 @@ async function refreshKsObserverBanner(){
     }else if(q.currentActive<q.maxQuota){
       const sisa=q.maxQuota-q.currentActive;
       banner.className="obs-banner eligible";
-      banner.innerHTML=`<div><strong>✨ Anda Berhak Menunjuk Tim Observasi</strong><div style="color:var(--muted);font-size:12.5px">Terdapat <strong>${q.totalGuru} guru aktif</strong> → kuota maksimal <strong>${q.maxQuota} observer</strong> (masih tersedia <strong>${sisa} slot</strong>).</div></div><button type="button" class="btn sm success" id="bannerGoObsBtn">Tunjuk Tim Observasi →</button>`;
+      banner.innerHTML=`<div><strong>✨ Anda Berhak Menunjuk Tim Observasi</strong><div style="color:var(--muted);font-size:12.5px">Terdapat <strong>${q.totalGuru} guru aktif</strong> → kuota maksimal <strong>${q.maxQuota} observer</strong> (masih tersedia <strong>${sisa} slot</strong>).</div></div><button type="button" class="btn sm success" data-go-obs="1">Tunjuk Tim Observasi →</button>`;
       document.getElementById("bannerGoObsBtn").onclick=()=>{
         const obsTab=document.querySelector('#ksTabs .tab[data-ks-tab="observers"]');
         if(obsTab)obsTab.click();
       };
     }else{
       banner.className="obs-banner full";
-      banner.innerHTML=`<div><strong>✓ Kuota Tim Observasi Terpenuhi</strong><div style="color:var(--muted);font-size:12.5px">${q.currentActive} dari ${q.maxQuota} observer aktif untuk <strong>${q.totalGuru} guru aktif</strong>.</div></div><button type="button" class="btn secondary sm" id="bannerGoObsBtn">Kelola Tim</button>`;
+      banner.innerHTML=`<div><strong>✓ Kuota Tim Observasi Terpenuhi</strong><div style="color:var(--muted);font-size:12.5px">${q.currentActive} dari ${q.maxQuota} observer aktif untuk <strong>${q.totalGuru} guru aktif</strong>.</div></div><button type="button" class="btn secondary sm" data-go-obs="1">Kelola Tim</button>`;
       document.getElementById("bannerGoObsBtn").onclick=()=>{
         const obsTab=document.querySelector('#ksTabs .tab[data-ks-tab="observers"]');
         if(obsTab)obsTab.click();
